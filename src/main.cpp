@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
-#include <hiimjustin000.more_icons/include/MoreIcons.hpp>
+#define MORE_ICONS_EVENTS
+#include <hiimjustin000.more_icons/MoreIcons.hpp>
 #include <algorithm>
 
 using namespace geode::prelude;
@@ -126,7 +127,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         auto type = static_cast<IconType>(m_iconType);
         preview->updatePlayerFrame(m_iconID, type);
         if (m_usingPackIcon && m_packIconIndex >= 0 && m_packIconIndex < static_cast<int>(m_packIcons.size())) {
-            MoreIcons::updateSimplePlayer(preview, m_packIcons[m_packIconIndex]->name, type);
+            more_icons::updateSimplePlayer(preview, m_packIcons[m_packIconIndex]);
         }
         preview->setColors(palette[m_primary], palette[m_secondary]);
         preview->enableCustomGlowColor(palette[m_glow]);
@@ -137,7 +138,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         std::string selected = fmt::format("{} ID:{}", iconNames[m_iconType], m_iconID);
         if (m_usingPackIcon) {
             if (m_packIconIndex >= 0 && m_packIconIndex < static_cast<int>(m_packIcons.size())) {
-                selected = m_packIcons[m_packIconIndex]->name;
+                selected = m_packIcons[m_packIconIndex]->getName();
             } else {
                 selected = "No matching icons in this pack";
             }
@@ -155,12 +156,14 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     void refreshPackList() {
         m_packIDs.clear();
         m_packNames.clear();
-        if (!MoreIcons::loaded()) return;
-        for (auto info : MoreIcons::getIcons()) {
-            if (!info || info->packID.empty()) continue;
-            if (std::find(m_packIDs.begin(), m_packIDs.end(), info->packID) == m_packIDs.end()) {
-                m_packIDs.push_back(info->packID);
-                m_packNames.push_back(info->packName.empty() ? info->packID : info->packName);
+        if (!Loader::get()->isModLoaded("hiimjustin000.more_icons")) return;
+        for (auto const& [type, icons] : more_icons::getAllIcons()) {
+            for (auto const& info : icons) {
+                if (!info.inTexturePack() || info.getPackID().empty()) continue;
+                if (std::find(m_packIDs.begin(), m_packIDs.end(), info.getPackID()) == m_packIDs.end()) {
+                    m_packIDs.push_back(info.getPackID());
+                    m_packNames.push_back(info.getPackName().empty() ? info.getPackID() : info.getPackName());
+                }
             }
         }
         if (m_packIndex >= static_cast<int>(m_packIDs.size())) m_packIndex = 0;
@@ -169,10 +172,14 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     void refreshPackIcons() {
         m_packIcons.clear();
         m_packIconIndex = 0;
-        if (!MoreIcons::loaded() || m_packIDs.empty()) return;
-        auto all = MoreIcons::getIcons(static_cast<IconType>(m_iconType));
-        for (auto info : all) {
-            if (info && info->packID == m_packIDs[m_packIndex]) m_packIcons.push_back(info);
+        if (!Loader::get()->isModLoaded("hiimjustin000.more_icons") || m_packIDs.empty()) return;
+        auto const& all = more_icons::getAllIcons();
+        auto found = all.find(static_cast<IconType>(m_iconType));
+        if (found == all.end()) return;
+        for (auto const& info : found->second) {
+            if (info.inTexturePack() && info.getPackID() == m_packIDs[m_packIndex]) {
+                m_packIcons.push_back(const_cast<IconInfo*>(&info));
+            }
         }
     }
 
