@@ -1,7 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #define MORE_ICONS_EVENTS
-#include <hiimjustin000.more_icons/MoreIcons.hpp>
+#include <hiimjustin000.more_icons/include/MoreIcons.hpp>
 #include <algorithm>
 
 using namespace geode::prelude;
