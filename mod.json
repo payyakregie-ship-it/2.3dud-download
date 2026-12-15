@@ -5,9 +5,9 @@
   },
   "id": "urclaim222.editor-icon-settings",
   "name": "URCLAIM Editor Icon Settings",
-  "version": "1.0.0",
-  "developer": "urclaim222",
-  "description": "Adds an editor-only URCLAIM Icon Kit with vanilla icon browsing, texture-pack icon selection through the More Icons API, live preview, and primary, secondary, and glow color controls.",
+  "version": "1.1.0",
+  "developer": "2.3dud",
+  "description": "URCLAIM Icon Kit editor mod by 2.3dud. Browse Geometry Dash icon types and installed texture-pack icons, preview selections, and customize primary, secondary, and glow colors.",
   "dependencies": {
     "hiimjustin000.more_icons": {
       "version": ">=v2.1.3",
