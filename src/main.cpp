@@ -68,41 +68,41 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         auto panel = CCNode::create();
         if (!panel) return;
         panel->setID("urclaim-icon-kit-panel");
-        panel->setPosition({size.width - 112.0f, size.height * 0.48f});
+        panel->setPosition({size.width - 155.0f, size.height * 0.48f});
         this->addChild(panel, 1100);
 
-        auto background = CCLayerColor::create({15, 15, 15, 235}, 240.0f, 350.0f);
+        auto background = CCLayerColor::create({15, 15, 15, 245}, 300.0f, 390.0f);
         if (background) {
-            background->setPosition({-120.0f, -175.0f});
+            background->setPosition({-150.0f, -195.0f});
             panel->addChild(background);
         }
 
         auto title = CCLabelBMFont::create("URCLAIM ICON KIT", "goldFont.fnt");
         if (title) {
             title->setScale(0.48f);
-            title->setPosition({0, 155});
+            title->setPosition({0, 178});
             panel->addChild(title);
         }
 
         auto preview = SimplePlayer::create(m_fields->m_iconID);
         if (preview) {
-            preview->setScale(1.15f);
-            preview->setPosition({0, 120});
+            preview->setScale(1.0f);
+            preview->setPosition({0, 137});
             panel->addChild(preview, 2, 20);
             refreshPreview(panel);
         }
 
         addPackSelector(panel);
-        addPanelButton(panel, "TYPE -", menu_selector(URCLAIMLevelEditorLayer::onTypePrev), 42);
-        addPanelButton(panel, "TYPE +", menu_selector(URCLAIMLevelEditorLayer::onTypeNext), 12);
-        addPanelButton(panel, "ICON -", menu_selector(URCLAIMLevelEditorLayer::onIconPrev), -18);
-        addPanelButton(panel, "ICON +", menu_selector(URCLAIMLevelEditorLayer::onIconNext), -48);
-        addPanelButton(panel, "PACK ICON -", menu_selector(URCLAIMLevelEditorLayer::onPackPrev), -78);
-        addPanelButton(panel, "PACK ICON +", menu_selector(URCLAIMLevelEditorLayer::onPackNext), -108);
-        addPanelButton(panel, "PRIMARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onPrimary), -138);
-        addPanelButton(panel, "SECONDARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onSecondary), -168);
-        addPanelButton(panel, "GLOW COLOR", menu_selector(URCLAIMLevelEditorLayer::onGlow), -198);
-        addPanelButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onCloseKit), -228);
+        addPanelButton(panel, "TYPE <", menu_selector(URCLAIMLevelEditorLayer::onTypePrev), 92);
+        addPanelButton(panel, "TYPE >", menu_selector(URCLAIMLevelEditorLayer::onTypeNext), 62);
+        addGridButtons(panel);
+        addPanelButton(panel, "PACK ICON <", menu_selector(URCLAIMLevelEditorLayer::onPackPrev), -30);
+        addPanelButton(panel, "PACK ICON >", menu_selector(URCLAIMLevelEditorLayer::onPackNext), -60);
+        addPanelButton(panel, "PRIMARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onPrimary), -95);
+        addPanelButton(panel, "SECONDARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onSecondary), -125);
+        addPanelButton(panel, "GLOW COLOR", menu_selector(URCLAIMLevelEditorLayer::onGlow), -155);
+        addPanelButton(panel, "OK - APPLY", menu_selector(URCLAIMLevelEditorLayer::onApply), -190);
+        addPanelButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onCloseKit), -220);
         updatePanelText(panel);
     }
 
@@ -202,12 +202,74 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         panel->addChild(menu);
     }
 
+    void addGridButtons(CCNode* panel) {
+        auto menu = CCMenu::create();
+        if (!menu) return;
+        menu->setPosition({0, 0});
+        int first = ((m_fields->m_iconID - 1) / 8) * 8 + 1;
+        for (int i = 0; i < 8; ++i) {
+            int id = first + i;
+            auto buttonSprite = ButtonSprite::create(fmt::format("{}", id).c_str(), 42, 0, 0.36f, true,
+                "goldFont.fnt", "GJ_button_01.png", 25.0f);
+            if (!buttonSprite) continue;
+            auto item = CCMenuItemSpriteExtra::create(buttonSprite, this,
+                menu_selector(URCLAIMLevelEditorLayer::onGridSelect));
+            if (!item) continue;
+            item->setTag(id);
+            item->setPosition({-78.0f + (i % 4) * 52.0f, 26.0f - (i / 4) * 35.0f});
+            menu->addChild(item);
+        }
+        panel->addChild(menu, 4, 40);
+    }
+
     void refreshKit() {
         auto panel = getPanel();
         if (!panel) return;
         if (auto old = panel->getChildByTag(21)) old->removeFromParent();
+        if (auto grid = panel->getChildByTag(40)) grid->removeFromParent();
         refreshPreview(panel);
+        addGridButtons(panel);
         updatePanelText(panel);
+    }
+
+    void onGridSelect(CCObject* sender) {
+        auto item = typeinfo_cast<CCMenuItem*>(sender);
+        if (!item) return;
+        m_fields->m_iconID = item->getTag();
+        m_fields->m_usingPackIcon = false;
+        refreshKit();
+    }
+
+    void onApply(CCObject*) {
+        auto gm = GameManager::sharedState();
+        if (!gm) return;
+        if (m_fields->m_usingPackIcon) {
+            FLAlertLayer::create("URCLAIM ICON KIT",
+                "Texture-pack previews can be browsed here, but More Icons does not provide a universal equipped-icon setter. Select a standard icon ID before applying.", "OK")->show();
+            return;
+        }
+        auto type = static_cast<IconType>(m_fields->m_iconType);
+        if (!gm->isIconUnlocked(m_fields->m_iconID, type)) {
+            FLAlertLayer::create("URCLAIM ICON KIT", "That icon is locked in Geometry Dash. Choose an unlocked icon to apply it.", "OK")->show();
+            return;
+        }
+        switch (type) {
+            case IconType::Cube: gm->setPlayerFrame(m_fields->m_iconID); break;
+            case IconType::Ship: gm->setPlayerShip(m_fields->m_iconID); break;
+            case IconType::Ball: gm->setPlayerBall(m_fields->m_iconID); break;
+            case IconType::Ufo: gm->setPlayerBird(m_fields->m_iconID); break;
+            case IconType::Wave: gm->setPlayerDart(m_fields->m_iconID); break;
+            case IconType::Robot: gm->setPlayerRobot(m_fields->m_iconID); break;
+            case IconType::Spider: gm->setPlayerSpider(m_fields->m_iconID); break;
+            case IconType::Swing: gm->setPlayerSwing(m_fields->m_iconID); break;
+            default: break;
+        }
+        gm->setPlayerColor(m_fields->m_primary + 1);
+        gm->setPlayerColor2(m_fields->m_secondary + 1);
+        gm->setPlayerColor3(m_fields->m_glow + 1);
+        gm->setPlayerGlow(true);
+        FLAlertLayer::create("URCLAIM ICON KIT", "Your icon and color selections have been applied to your Geometry Dash profile.", "OK")->show();
+        onCloseKit(nullptr);
     }
 
     void onTypePrev(CCObject*) {
