@@ -71,9 +71,9 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         panel->setPosition({size.width - 155.0f, size.height * 0.48f});
         this->addChild(panel, 1100);
 
-        auto background = CCLayerColor::create({15, 15, 15, 245}, 300.0f, 390.0f);
+        auto background = CCLayerColor::create({15, 15, 15, 245}, 300.0f, 470.0f);
         if (background) {
-            background->setPosition({-150.0f, -195.0f});
+            background->setPosition({-150.0f, -235.0f});
             panel->addChild(background);
         }
 
