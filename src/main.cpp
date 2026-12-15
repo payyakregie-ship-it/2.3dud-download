@@ -30,9 +30,9 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         int m_primary = 0;
         int m_secondary = 4;
         int m_glow = 6;
-        std::vector<IconInfo*> m_fields->m_packIcons;
-        std::vector<std::string> m_fields->m_packIDs;
-        std::vector<std::string> m_fields->m_packNames;
+        std::vector<IconInfo*> m_packIcons;
+        std::vector<std::string> m_packIDs;
+        std::vector<std::string> m_packNames;
         int m_packIndex = 0;
         int m_packIconIndex = 0;
         bool m_usingPackIcon = false;
