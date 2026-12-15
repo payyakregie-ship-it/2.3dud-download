@@ -7,6 +7,11 @@
   "name": "URCLAIM Editor Icon Settings",
   "version": "1.0.0",
   "developer": "urclaim222",
-  "description": "Adds an editor-only URCLAIM Icon Kit entry point. It does not add custom objects or mod-specific data to published levels; the full selectable icon grid and live preview are still in development.",
-  "dependencies": {}
+  "description": "Adds an editor-only URCLAIM Icon Kit with vanilla icon browsing, texture-pack icon selection through the More Icons API, live preview, and primary, secondary, and glow color controls.",
+  "dependencies": {
+    "hiimjustin000.more_icons": {
+      "version": ">=v1.11.1",
+      "importance": "suggested"
+    }
+  }
 }
