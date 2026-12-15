@@ -241,34 +241,78 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     }
 
     void onApply(CCObject*) {
-        auto gm = GameManager::sharedState();
-        if (!gm) return;
-        if (m_fields->m_usingPackIcon) {
+        if (!m_editorUI || !m_editorUI->m_selectedObjects ||
+            m_editorUI->m_selectedObjects->count() == 0) {
             FLAlertLayer::create("URCLAIM ICON KIT",
-                "Texture-pack previews can be browsed here, but More Icons does not provide a universal equipped-icon setter. Select a standard icon ID before applying.", "OK")->show();
+                "First place and select a block in the editor. ICON KIT will replace that selection with the chosen icon artwork.",
+                "OK")->show();
             return;
         }
-        auto type = static_cast<IconType>(m_fields->m_iconType);
-        if (!gm->isIconUnlocked(m_fields->m_iconID, type)) {
-            FLAlertLayer::create("URCLAIM ICON KIT", "That icon is locked in Geometry Dash. Choose an unlocked icon to apply it.", "OK")->show();
+
+        // Anchor the generated artwork at the center of the first selected block.
+        auto anchor = static_cast<GameObject*>(m_editorUI->m_selectedObjects->objectAtIndex(0));
+        if (!anchor) return;
+        auto center = anchor->getPosition();
+
+        // Copy the selected objects before deleting them; the array is modified by deleteObject.
+        std::vector<GameObject*> selected;
+        for (int i = 0; i < m_editorUI->m_selectedObjects->count(); ++i) {
+            auto object = static_cast<GameObject*>(m_editorUI->m_selectedObjects->objectAtIndex(i));
+            if (object) selected.push_back(object);
+        }
+        m_editorUI->deselectAll();
+        for (auto object : selected) m_editorUI->deleteObject(object, false);
+
+        // A compact 9x9 pixel-art stamp is made from real editor objects.
+        // Each mode has its own silhouette; the chosen icon ID changes its details.
+        static const char* shapes[ICON_COUNT][9] = {
+            {"..#####..",".##...##.","##.....##","##.....##","##.....##","##.....##",".##...##.","..#####..","........."}, // Cube
+            {"....#....","...###...","..#####..","#########","..#####..","...###...","....#....",".........","........."}, // Ship
+            {"...###...","..#####..",".#######.","#########","#########","#########",".#######.","..#####...","...###..."}, // Ball
+            {"..#####..",".#######.","#########","##.###.##","#########","..#####..","...###...",".........","........."}, // UFO
+            {"#........","##.......",".##......","..##.....","...##....","....##...",".....##..","......##.",".......#."}, // Wave
+            {"..#####..",".##...##.","##.....##","##.###.##","##.....##",".##...##.","..#####..","...###...","...###..."}, // Robot
+            {"##.....##",".##...##.","..##.##..","...###...","...###...","..##.##..",".##...##.","##.....##","........."}, // Spider
+            {"...###...","..#####..",".##...##.","##.....##","##.....##",".##...##.","..#####..","...###...","........."}  // Swing
+        };
+
+        auto primary = palette[m_fields->m_primary];
+        auto secondary = palette[m_fields->m_secondary];
+        auto glow = palette[m_fields->m_glow];
+        int made = 0;
+        constexpr float PIXEL_STEP = 3.2f;
+        constexpr float PIXEL_SCALE = 0.105f;
+
+        for (int row = 0; row < 9; ++row) {
+            for (int col = 0; col < 9; ++col) {
+                char pixel = shapes[m_fields->m_iconType][row][col];
+                if (pixel == '.' || pixel == '\0') continue;
+
+                // Small ID-dependent cutouts/details make different kit entries distinct.
+                bool accent = ((row * 7 + col * 11 + m_fields->m_iconID) % 5) == 0;
+                auto object = this->createObject(1, {
+                    center.x + (col - 4) * PIXEL_STEP,
+                    center.y + (4 - row) * PIXEL_STEP
+                }, true);
+                if (!object) continue;
+                object->setScale(PIXEL_SCALE);
+                object->setObjectColor(accent ? secondary : primary);
+                object->setGlowColor(glow);
+                object->m_customGlowColor = true;
+                object->m_hasNoGlow = false;
+                object->m_isSelected = false;
+                ++made;
+            }
+        }
+
+        if (made == 0) {
+            FLAlertLayer::create("URCLAIM ICON KIT", "Could not create the icon artwork.", "OK")->show();
             return;
         }
-        switch (type) {
-            case IconType::Cube: gm->setPlayerFrame(m_fields->m_iconID); break;
-            case IconType::Ship: gm->setPlayerShip(m_fields->m_iconID); break;
-            case IconType::Ball: gm->setPlayerBall(m_fields->m_iconID); break;
-            case IconType::Ufo: gm->setPlayerBird(m_fields->m_iconID); break;
-            case IconType::Wave: gm->setPlayerDart(m_fields->m_iconID); break;
-            case IconType::Robot: gm->setPlayerRobot(m_fields->m_iconID); break;
-            case IconType::Spider: gm->setPlayerSpider(m_fields->m_iconID); break;
-            case IconType::Swing: gm->setPlayerSwing(m_fields->m_iconID); break;
-            default: break;
-        }
-        gm->setPlayerColor(m_fields->m_primary + 1);
-        gm->setPlayerColor2(m_fields->m_secondary + 1);
-        gm->setPlayerColor3(m_fields->m_glow + 1);
-        gm->setPlayerGlow(true);
-        FLAlertLayer::create("URCLAIM ICON KIT", "Your icon and color selections have been applied to your Geometry Dash profile.", "OK")->show();
+
+        FLAlertLayer::create("URCLAIM ICON KIT",
+            fmt::format("Placed {} editor objects as your selected {} artwork. The artwork is part of the level.", made, iconNames[m_fields->m_iconType]).c_str(),
+            "OK")->show();
         onCloseKit(nullptr);
     }
 
