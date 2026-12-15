@@ -1,23 +1,22 @@
 # URCLAIM Editor Icon Settings
 
-A Geometry Dash Geode mod project intended to provide only the custom icon-settings interface requested for the editor:
+A focused Geometry Dash Geode project for the requested custom player-icon artwork concept.
 
-- Icon type selector (Cube, Ship, Ball, UFO, Wave, Robot, Spider, Swing)
-- Icon picker grid
-- Primary and secondary color selection
-- Glow toggle
-- OK button
+## Build matrix
 
-## Target
+GitHub Actions is configured to attempt these four combinations:
 
-- Geometry Dash: 2.2081 (intended target; runtime compatibility is not yet verified)
-- Geode: 5.11.2 (build SDK target)
-- Android: 32-bit / armeabi-v7a
+| Geometry Dash | Android ABI |
+|---|---|
+| 2.2081 | 32-bit (ARMv7) |
+| 2.2081 | 64-bit (ARM64) |
+| 2.2091 | 32-bit (ARMv7) |
+| 2.2091 | 64-bit (ARM64) |
 
-## Build
+Each combination is uploaded as a separate Actions artifact. Open **Actions**, select the latest workflow run, and download the artifact whose name matches your Geometry Dash version and Android architecture.
 
-Open the **Actions** tab and run **Build URCLAIM Icon Settings (Android 32-bit)**, or push a commit to `main`. The workflow uploads a `.geode` artifact if compilation succeeds.
+## Important status
 
-## Current status
+These are build targets, not proof of compatibility. The 2.2091 jobs may fail if matching Geode SDK bindings are unavailable. The project source is still an initial scaffold: the requested artwork/trigger implementation is not complete, and a successful compile would not by itself prove that the feature works in-game or that a published level is vanilla-compatible.
 
-This repository currently contains an initial Geode project scaffold and Android 32-bit build workflow. The custom icon-settings popup is **not implemented yet**, and no working `.geode` file is included. A successful Actions build only confirms the scaffold compiles; the finished interface still needs implementation and in-game testing.
+The workflow changes the Android GD version in a temporary copy of `mod.json` for each matrix job; the repository's default `mod.json` remains set to 2.2081.
