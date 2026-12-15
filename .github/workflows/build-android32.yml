@@ -1,0 +1,28 @@
+name: Build URCLAIM Icon Settings (Android 32-bit)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Build Android 32-bit Geode mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          target: Android32
+          sdk: given
+
+      - name: Upload .geode artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: URCLAIM-Editor-Icon-Settings-Android32
+          path: ${{ steps.build.outputs.build-output }}/*.geode
+          if-no-files-found: error
