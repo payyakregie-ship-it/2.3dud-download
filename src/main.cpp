@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
 #include <hiimjustin000.more_icons/include/MoreIcons.hpp>
+#include <algorithm>
 
 using namespace geode::prelude;
 
@@ -133,9 +134,17 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     }
 
     void updatePanelText(CCNode* panel) {
+        std::string selected = fmt::format("{} ID:{}", iconNames[m_iconType], m_iconID);
+        if (m_usingPackIcon) {
+            if (m_packIconIndex >= 0 && m_packIconIndex < static_cast<int>(m_packIcons.size())) {
+                selected = m_packIcons[m_packIconIndex]->name;
+            } else {
+                selected = "No matching icons in this pack";
+            }
+        }
         auto label = CCLabelBMFont::create(
-            fmt::format("{}  ID:{}  P:{} S:{} G:{}", iconNames[m_iconType],
-                m_iconID, m_primary + 1, m_secondary + 1, m_glow + 1).c_str(),
+            fmt::format("{}  P:{} S:{} G:{}", selected,
+                m_primary + 1, m_secondary + 1, m_glow + 1).c_str(),
             "bigFont.fnt");
         if (!label) return;
         label->setScale(0.27f);
