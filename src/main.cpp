@@ -25,17 +25,17 @@ namespace {
 
 class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     struct Fields {
-        int m_iconType = 0;
-        int m_iconID = 1;
-        int m_primary = 0;
-        int m_secondary = 4;
-        int m_glow = 6;
-        std::vector<IconInfo*> m_packIcons;
-        std::vector<std::string> m_packIDs;
-        std::vector<std::string> m_packNames;
-        int m_packIndex = 0;
-        int m_packIconIndex = 0;
-        bool m_usingPackIcon = false;
+        m_iconType = 0;
+        m_iconID = 1;
+        m_primary = 0;
+        m_secondary = 4;
+        m_glow = 6;
+        m_packIcons;
+        m_packIDs;
+        m_packNames;
+        m_packIndex = 0;
+        m_packIconIndex = 0;
+        m_usingPackIcon = false;
     };
 
     bool init(GJGameLevel* level, bool noUI) {
@@ -168,12 +168,12 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
                 }
             }
         }
-        if (m_fields->m_packIndex >= static_cast<int>(m_fields->m_packIDs.size())) m_packIndex = 0;
+        if (m_fields->m_packIndex >= static_cast<int>(m_fields->m_packIDs.size())) m_fields->m_packIndex = 0;
     }
 
     void refreshPackIcons() {
         m_fields->m_packIcons.clear();
-        m_packIconIndex = 0;
+        m_fields->m_packIconIndex = 0;
         if (!Loader::get()->isModLoaded("hiimjustin000.more_icons") || m_fields->m_packIDs.empty()) return;
         auto const& all = more_icons::getAllIcons();
         auto found = all.find(static_cast<IconType>(m_fields->m_iconType));
@@ -212,29 +212,29 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     }
 
     void onTypePrev(CCObject*) {
-        m_iconType = (m_fields->m_iconType + ICON_COUNT - 1) % ICON_COUNT;
+        m_fields->m_iconType = (m_fields->m_iconType + ICON_COUNT - 1) % ICON_COUNT;
         if (m_fields->m_usingPackIcon) refreshPackIcons();
         refreshKit();
     }
     void onTypeNext(CCObject*) {
-        m_iconType = (m_fields->m_iconType + 1) % ICON_COUNT;
+        m_fields->m_iconType = (m_fields->m_iconType + 1) % ICON_COUNT;
         if (m_fields->m_usingPackIcon) refreshPackIcons();
         refreshKit();
     }
     void onIconPrev(CCObject*) {
-        m_usingPackIcon = false;
-        m_iconID = m_fields->m_iconID <= 1 ? MAX_ICON_ID : m_fields->m_iconID - 1;
+        m_fields->m_usingPackIcon = false;
+        m_fields->m_iconID = m_fields->m_iconID <= 1 ? MAX_ICON_ID : m_fields->m_iconID - 1;
         refreshKit();
     }
     void onIconNext(CCObject*) {
-        m_usingPackIcon = false;
-        m_iconID = m_fields->m_iconID >= MAX_ICON_ID ? 1 : m_fields->m_iconID + 1;
+        m_fields->m_usingPackIcon = false;
+        m_fields->m_iconID = m_fields->m_iconID >= MAX_ICON_ID ? 1 : m_fields->m_iconID + 1;
         refreshKit();
     }
     void onNextPack(CCObject*) {
         refreshPackList();
-        if (!m_fields->m_packIDs.empty()) m_packIndex = (m_fields->m_packIndex + 1) % static_cast<int>(m_fields->m_packIDs.size());
-        m_usingPackIcon = true;
+        if (!m_fields->m_packIDs.empty()) m_fields->m_packIndex = (m_fields->m_packIndex + 1) % static_cast<int>(m_fields->m_packIDs.size());
+        m_fields->m_usingPackIcon = true;
         refreshPackIcons();
         if (auto panel = getPanel()) {
             if (auto menu = panel->getChildByTag(30)) menu->removeFromParent();
@@ -243,25 +243,25 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         refreshKit();
     }
     void onPackPrev(CCObject*) {
-        m_usingPackIcon = true;
-        if (!m_fields->m_packIcons.empty()) m_packIconIndex = (m_fields->m_packIconIndex + static_cast<int>(m_fields->m_packIcons.size()) - 1) % static_cast<int>(m_fields->m_packIcons.size());
+        m_fields->m_usingPackIcon = true;
+        if (!m_fields->m_packIcons.empty()) m_fields->m_packIconIndex = (m_fields->m_packIconIndex + static_cast<int>(m_fields->m_packIcons.size()) - 1) % static_cast<int>(m_fields->m_packIcons.size());
         refreshKit();
     }
     void onPackNext(CCObject*) {
-        m_usingPackIcon = true;
-        if (!m_fields->m_packIcons.empty()) m_packIconIndex = (m_fields->m_packIconIndex + 1) % static_cast<int>(m_fields->m_packIcons.size());
+        m_fields->m_usingPackIcon = true;
+        if (!m_fields->m_packIcons.empty()) m_fields->m_packIconIndex = (m_fields->m_packIconIndex + 1) % static_cast<int>(m_fields->m_packIcons.size());
         refreshKit();
     }
     void onPrimary(CCObject*) {
-        m_primary = (m_fields->m_primary + 1) % PALETTE_COUNT;
+        m_fields->m_primary = (m_fields->m_primary + 1) % PALETTE_COUNT;
         refreshKit();
     }
     void onSecondary(CCObject*) {
-        m_secondary = (m_fields->m_secondary + 1) % PALETTE_COUNT;
+        m_fields->m_secondary = (m_fields->m_secondary + 1) % PALETTE_COUNT;
         refreshKit();
     }
     void onGlow(CCObject*) {
-        m_glow = (m_fields->m_glow + 1) % PALETTE_COUNT;
+        m_fields->m_glow = (m_fields->m_glow + 1) % PALETTE_COUNT;
         refreshKit();
     }
     void onCloseKit(CCObject*) {
