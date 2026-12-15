@@ -28,6 +28,9 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     int m_secondary = 4;
     int m_glow = 6;
     std::vector<IconInfo*> m_packIcons;
+    std::vector<std::string> m_packIDs;
+    std::vector<std::string> m_packNames;
+    int m_packIndex = 0;
     int m_packIconIndex = 0;
     bool m_usingPackIcon = false;
 
@@ -56,6 +59,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     void onOpenKit(CCObject*) {
         if (getPanel()) return;
 
+        refreshPackList();
         refreshPackIcons();
         auto size = CCDirector::sharedDirector()->getWinSize();
         auto panel = CCNode::create();
@@ -85,14 +89,17 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             refreshPreview(panel);
         }
 
+        addPackSelector(panel);
         addPanelButton(panel, "TYPE -", menu_selector(URCLAIMLevelEditorLayer::onTypePrev), 42);
         addPanelButton(panel, "TYPE +", menu_selector(URCLAIMLevelEditorLayer::onTypeNext), 12);
         addPanelButton(panel, "ICON -", menu_selector(URCLAIMLevelEditorLayer::onIconPrev), -18);
         addPanelButton(panel, "ICON +", menu_selector(URCLAIMLevelEditorLayer::onIconNext), -48);
-        addPanelButton(panel, "PRIMARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onPrimary), -78);
-        addPanelButton(panel, "SECONDARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onSecondary), -108);
-        addPanelButton(panel, "GLOW COLOR", menu_selector(URCLAIMLevelEditorLayer::onGlow), -138);
-        addPanelButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onCloseKit), -168);
+        addPanelButton(panel, "PACK ICON -", menu_selector(URCLAIMLevelEditorLayer::onPackPrev), -78);
+        addPanelButton(panel, "PACK ICON +", menu_selector(URCLAIMLevelEditorLayer::onPackNext), -108);
+        addPanelButton(panel, "PRIMARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onPrimary), -138);
+        addPanelButton(panel, "SECONDARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onSecondary), -168);
+        addPanelButton(panel, "GLOW COLOR", menu_selector(URCLAIMLevelEditorLayer::onGlow), -198);
+        addPanelButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onCloseKit), -228);
         updatePanelText(panel);
     }
 
@@ -115,7 +122,11 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     void refreshPreview(CCNode* panel) {
         auto preview = typeinfo_cast<SimplePlayer*>(panel->getChildByTag(20));
         if (!preview) return;
-        preview->updatePlayerFrame(m_iconID, static_cast<IconType>(m_iconType));
+        auto type = static_cast<IconType>(m_iconType);
+        preview->updatePlayerFrame(m_iconID, type);
+        if (m_usingPackIcon && m_packIconIndex >= 0 && m_packIconIndex < static_cast<int>(m_packIcons.size())) {
+            MoreIcons::updateSimplePlayer(preview, m_packIcons[m_packIconIndex]->name, type);
+        }
         preview->setColors(palette[m_primary], palette[m_secondary]);
         preview->enableCustomGlowColor(palette[m_glow]);
         preview->updateColors();
@@ -132,7 +143,49 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         panel->addChild(label, 3, 21);
     }
 
-    void refreshPackIcons() {\n        m_packIcons.clear();\n        m_packIconIndex = 0;\n        if (!MoreIcons::loaded()) return;\n        for (auto icon : MoreIcons::getIcons(static_cast<IconType>(m_iconType))) {\n            if (icon && !icon->packID.empty()) m_packIcons.push_back(icon);\n        }\n    }\n\n    void refreshKit() {
+    void refreshPackList() {
+        m_packIDs.clear();
+        m_packNames.clear();
+        if (!MoreIcons::loaded()) return;
+        for (auto info : MoreIcons::getIcons()) {
+            if (!info || info->packID.empty()) continue;
+            if (std::find(m_packIDs.begin(), m_packIDs.end(), info->packID) == m_packIDs.end()) {
+                m_packIDs.push_back(info->packID);
+                m_packNames.push_back(info->packName.empty() ? info->packID : info->packName);
+            }
+        }
+        if (m_packIndex >= static_cast<int>(m_packIDs.size())) m_packIndex = 0;
+    }
+
+    void refreshPackIcons() {
+        m_packIcons.clear();
+        m_packIconIndex = 0;
+        if (!MoreIcons::loaded() || m_packIDs.empty()) return;
+        auto all = MoreIcons::getIcons(static_cast<IconType>(m_iconType));
+        for (auto info : all) {
+            if (info && info->packID == m_packIDs[m_packIndex]) m_packIcons.push_back(info);
+        }
+    }
+
+    void addPackSelector(CCNode* panel) {
+        std::string label = "PACK: NONE";
+        if (!m_packNames.empty() && m_packIndex < static_cast<int>(m_packNames.size())) {
+            label = fmt::format("PACK: {}", m_packNames[m_packIndex]);
+        }
+        auto sprite = ButtonSprite::create(label.c_str(), 110, 0, 0.34f, true,
+            "goldFont.fnt", "GJ_button_01.png", 25.0f);
+        if (!sprite) return;
+        auto item = CCMenuItemSpriteExtra::create(sprite, this,
+            menu_selector(URCLAIMLevelEditorLayer::onNextPack));
+        auto menu = CCMenu::create();
+        if (!item || !menu) return;
+        menu->addChild(item);
+        menu->setPosition({65, 155});
+        menu->setTag(30);
+        panel->addChild(menu);
+    }
+
+    void refreshKit() {
         auto panel = getPanel();
         if (!panel) return;
         if (auto old = panel->getChildByTag(21)) old->removeFromParent();
@@ -142,10 +195,12 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
 
     void onTypePrev(CCObject*) {
         m_iconType = (m_iconType + ICON_COUNT - 1) % ICON_COUNT;
+        if (m_usingPackIcon) refreshPackIcons();
         refreshKit();
     }
     void onTypeNext(CCObject*) {
         m_iconType = (m_iconType + 1) % ICON_COUNT;
+        if (m_usingPackIcon) refreshPackIcons();
         refreshKit();
     }
     void onIconPrev(CCObject*) {
@@ -158,7 +213,28 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         m_iconID = m_iconID >= MAX_ICON_ID ? 1 : m_iconID + 1;
         refreshKit();
     }
-    void onPackPrev(CCObject*) {\n        refreshPackIcons();\n        m_usingPackIcon = true;\n        if (!m_packIcons.empty()) m_packIconIndex = (m_packIconIndex + static_cast<int>(m_packIcons.size()) - 1) % static_cast<int>(m_packIcons.size());\n        refreshKit();\n    }\n    void onPackNext(CCObject*) {\n        refreshPackIcons();\n        m_usingPackIcon = true;\n        if (!m_packIcons.empty()) m_packIconIndex = (m_packIconIndex + 1) % static_cast<int>(m_packIcons.size());\n        refreshKit();\n    }\n    void onPrimary(CCObject*) {
+    void onNextPack(CCObject*) {
+        refreshPackList();
+        if (!m_packIDs.empty()) m_packIndex = (m_packIndex + 1) % static_cast<int>(m_packIDs.size());
+        m_usingPackIcon = true;
+        refreshPackIcons();
+        if (auto panel = getPanel()) {
+            if (auto menu = panel->getChildByTag(30)) menu->removeFromParent();
+            addPackSelector(panel);
+        }
+        refreshKit();
+    }
+    void onPackPrev(CCObject*) {
+        m_usingPackIcon = true;
+        if (!m_packIcons.empty()) m_packIconIndex = (m_packIconIndex + static_cast<int>(m_packIcons.size()) - 1) % static_cast<int>(m_packIcons.size());
+        refreshKit();
+    }
+    void onPackNext(CCObject*) {
+        m_usingPackIcon = true;
+        if (!m_packIcons.empty()) m_packIconIndex = (m_packIconIndex + 1) % static_cast<int>(m_packIcons.size());
+        refreshKit();
+    }
+    void onPrimary(CCObject*) {
         m_primary = (m_primary + 1) % PALETTE_COUNT;
         refreshKit();
     }
