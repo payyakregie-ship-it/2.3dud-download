@@ -1,8 +1,11 @@
 {
   "geode": "5.11.2",
-  "version": "1.0.0",
+  "gd": {
+    "android": "2.2081"
+  },
   "id": "urclaim222.editor-icon-settings",
   "name": "URCLAIM Editor Icon Settings",
+  "version": "1.0.0",
   "developer": "urclaim222",
   "description": "A focused editor icon-settings mod project for Geometry Dash. The custom icon-settings interface is still under development.",
   "dependencies": {}
