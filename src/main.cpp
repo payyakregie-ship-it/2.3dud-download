@@ -5,6 +5,7 @@ using namespace geode::prelude;
 
 namespace {
     constexpr int ICON_COUNT = 8;
+    constexpr int MAX_ICON_ID = 500;
 
     const char* iconNames[ICON_COUNT] = {
         "Cube", "Ship", "Ball", "UFO", "Wave", "Robot", "Spider", "Swing"
@@ -21,6 +22,7 @@ namespace {
 
 class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     int m_iconType = 0;
+    int m_iconID = 1;
     int m_primary = 0;
     int m_secondary = 4;
     int m_glow = 6;
@@ -33,18 +35,14 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         auto menu = CCMenu::create();
         if (!menu) return true;
 
-        auto makeButton = [this, menu](char const* title, SEL_MenuHandler callback, float y) {
-            auto sprite = ButtonSprite::create(title, 86, 0, 0.48f, true,
-                "goldFont.fnt", "GJ_button_01.png", 25.0f);
-            if (!sprite) return;
-            auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
-            if (item) {
-                item->setPosition({0, y});
-                menu->addChild(item);
-            }
-        };
+        auto sprite = ButtonSprite::create("ICON KIT", 86, 0, 0.48f, true,
+            "goldFont.fnt", "GJ_button_01.png", 25.0f);
+        if (sprite) {
+            auto item = CCMenuItemSpriteExtra::create(
+                sprite, this, menu_selector(URCLAIMLevelEditorLayer::onOpenKit));
+            if (item) menu->addChild(item);
+        }
 
-        makeButton("ICON KIT", menu_selector(URCLAIMLevelEditorLayer::onOpenKit), 0);
         menu->setPosition({size.width - 62.0f, size.height - 65.0f});
         menu->setID("urclaim-icon-kit-menu");
         this->addChild(menu, 1000);
@@ -52,40 +50,44 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     }
 
     void onOpenKit(CCObject*) {
+        if (getPanel()) return;
+
         auto size = CCDirector::sharedDirector()->getWinSize();
         auto panel = CCNode::create();
         if (!panel) return;
         panel->setID("urclaim-icon-kit-panel");
-        panel->setPosition({size.width - 105.0f, size.height * 0.48f});
+        panel->setPosition({size.width - 112.0f, size.height * 0.48f});
         this->addChild(panel, 1100);
 
-        auto background = CCLayerColor::create({15, 15, 15, 235}, 205.0f, 245.0f);
+        auto background = CCLayerColor::create({15, 15, 15, 235}, 220.0f, 285.0f);
         if (background) {
-            background->setPosition({-102.5f, -122.5f});
+            background->setPosition({-110.0f, -142.5f});
             panel->addChild(background);
         }
 
         auto title = CCLabelBMFont::create("URCLAIM ICON KIT", "goldFont.fnt");
         if (title) {
             title->setScale(0.48f);
-            title->setPosition({0, 105});
+            title->setPosition({0, 125});
             panel->addChild(title);
         }
 
-        auto preview = SimplePlayer::create(1);
+        auto preview = SimplePlayer::create(m_iconID);
         if (preview) {
             preview->setScale(1.25f);
-            preview->setPosition({0, 52});
+            preview->setPosition({0, 82});
             panel->addChild(preview, 2, 20);
             refreshPreview(panel);
         }
 
-        addPanelButton(panel, "TYPE -", menu_selector(URCLAIMLevelEditorLayer::onTypePrev), 12);
-        addPanelButton(panel, "TYPE +", menu_selector(URCLAIMLevelEditorLayer::onTypeNext), -20);
-        addPanelButton(panel, "PRIMARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onPrimary), -52);
-        addPanelButton(panel, "SECONDARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onSecondary), -84);
-        addPanelButton(panel, "GLOW COLOR", menu_selector(URCLAIMLevelEditorLayer::onGlow), -116);
-        addPanelButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onCloseKit), -148);
+        addPanelButton(panel, "TYPE -", menu_selector(URCLAIMLevelEditorLayer::onTypePrev), 42);
+        addPanelButton(panel, "TYPE +", menu_selector(URCLAIMLevelEditorLayer::onTypeNext), 12);
+        addPanelButton(panel, "ICON -", menu_selector(URCLAIMLevelEditorLayer::onIconPrev), -18);
+        addPanelButton(panel, "ICON +", menu_selector(URCLAIMLevelEditorLayer::onIconNext), -48);
+        addPanelButton(panel, "PRIMARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onPrimary), -78);
+        addPanelButton(panel, "SECONDARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onSecondary), -108);
+        addPanelButton(panel, "GLOW COLOR", menu_selector(URCLAIMLevelEditorLayer::onGlow), -138);
+        addPanelButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onCloseKit), -168);
         updatePanelText(panel);
     }
 
@@ -108,7 +110,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     void refreshPreview(CCNode* panel) {
         auto preview = typeinfo_cast<SimplePlayer*>(panel->getChildByTag(20));
         if (!preview) return;
-        preview->updatePlayerFrame(1, static_cast<IconType>(m_iconType));
+        preview->updatePlayerFrame(m_iconID, static_cast<IconType>(m_iconType));
         preview->setColors(palette[m_primary], palette[m_secondary]);
         preview->enableCustomGlowColor(palette[m_glow]);
         preview->updateColors();
@@ -116,12 +118,12 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
 
     void updatePanelText(CCNode* panel) {
         auto label = CCLabelBMFont::create(
-            fmt::format("{}  P:{} S:{} G:{}", iconNames[m_iconType],
-                m_primary + 1, m_secondary + 1, m_glow + 1).c_str(),
+            fmt::format("{}  ID:{}  P:{} S:{} G:{}", iconNames[m_iconType],
+                m_iconID, m_primary + 1, m_secondary + 1, m_glow + 1).c_str(),
             "bigFont.fnt");
         if (!label) return;
-        label->setScale(0.30f);
-        label->setPosition({0, 83});
+        label->setScale(0.27f);
+        label->setPosition({0, 108});
         panel->addChild(label, 3, 21);
     }
 
@@ -139,6 +141,14 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     }
     void onTypeNext(CCObject*) {
         m_iconType = (m_iconType + 1) % ICON_COUNT;
+        refreshKit();
+    }
+    void onIconPrev(CCObject*) {
+        m_iconID = m_iconID <= 1 ? MAX_ICON_ID : m_iconID - 1;
+        refreshKit();
+    }
+    void onIconNext(CCObject*) {
+        m_iconID = m_iconID >= MAX_ICON_ID ? 1 : m_iconID + 1;
         refreshKit();
     }
     void onPrimary(CCObject*) {
