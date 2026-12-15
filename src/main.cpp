@@ -149,10 +149,12 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         refreshKit();
     }
     void onIconPrev(CCObject*) {
+        m_usingPackIcon = false;
         m_iconID = m_iconID <= 1 ? MAX_ICON_ID : m_iconID - 1;
         refreshKit();
     }
     void onIconNext(CCObject*) {
+        m_usingPackIcon = false;
         m_iconID = m_iconID >= MAX_ICON_ID ? 1 : m_iconID + 1;
         refreshKit();
     }
