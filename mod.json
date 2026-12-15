@@ -7,6 +7,6 @@
   "name": "URCLAIM Editor Icon Settings",
   "version": "1.0.0",
   "developer": "urclaim222",
-  "description": "A focused editor icon-settings mod project for Geometry Dash. The custom icon-settings interface is still under development.",
+  "description": "Adds an editor-only URCLAIM Icon Kit entry point. It does not add custom objects or mod-specific data to published levels; the full selectable icon grid and live preview are still in development.",
   "dependencies": {}
 }
