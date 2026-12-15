@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
+#include <hiimjustin000.more_icons/include/MoreIcons.hpp>
 
 using namespace geode::prelude;
 
@@ -26,6 +27,9 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     int m_primary = 0;
     int m_secondary = 4;
     int m_glow = 6;
+    std::vector<IconInfo*> m_packIcons;
+    int m_packIconIndex = 0;
+    bool m_usingPackIcon = false;
 
     bool init(GJGameLevel* level, bool noUI) {
         if (!LevelEditorLayer::init(level, noUI)) return false;
@@ -52,6 +56,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     void onOpenKit(CCObject*) {
         if (getPanel()) return;
 
+        refreshPackIcons();
         auto size = CCDirector::sharedDirector()->getWinSize();
         auto panel = CCNode::create();
         if (!panel) return;
@@ -59,23 +64,23 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         panel->setPosition({size.width - 112.0f, size.height * 0.48f});
         this->addChild(panel, 1100);
 
-        auto background = CCLayerColor::create({15, 15, 15, 235}, 220.0f, 285.0f);
+        auto background = CCLayerColor::create({15, 15, 15, 235}, 240.0f, 350.0f);
         if (background) {
-            background->setPosition({-110.0f, -142.5f});
+            background->setPosition({-120.0f, -175.0f});
             panel->addChild(background);
         }
 
         auto title = CCLabelBMFont::create("URCLAIM ICON KIT", "goldFont.fnt");
         if (title) {
             title->setScale(0.48f);
-            title->setPosition({0, 125});
+            title->setPosition({0, 155});
             panel->addChild(title);
         }
 
         auto preview = SimplePlayer::create(m_iconID);
         if (preview) {
-            preview->setScale(1.25f);
-            preview->setPosition({0, 82});
+            preview->setScale(1.15f);
+            preview->setPosition({0, 120});
             panel->addChild(preview, 2, 20);
             refreshPreview(panel);
         }
@@ -123,11 +128,11 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             "bigFont.fnt");
         if (!label) return;
         label->setScale(0.27f);
-        label->setPosition({0, 108});
+        label->setPosition({0, 88});
         panel->addChild(label, 3, 21);
     }
 
-    void refreshKit() {
+    void refreshPackIcons() {\n        m_packIcons.clear();\n        m_packIconIndex = 0;\n        if (!MoreIcons::loaded()) return;\n        for (auto icon : MoreIcons::getIcons(static_cast<IconType>(m_iconType))) {\n            if (icon && !icon->packID.empty()) m_packIcons.push_back(icon);\n        }\n    }\n\n    void refreshKit() {
         auto panel = getPanel();
         if (!panel) return;
         if (auto old = panel->getChildByTag(21)) old->removeFromParent();
@@ -151,7 +156,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         m_iconID = m_iconID >= MAX_ICON_ID ? 1 : m_iconID + 1;
         refreshKit();
     }
-    void onPrimary(CCObject*) {
+    void onPackPrev(CCObject*) {\n        refreshPackIcons();\n        m_usingPackIcon = true;\n        if (!m_packIcons.empty()) m_packIconIndex = (m_packIconIndex + static_cast<int>(m_packIcons.size()) - 1) % static_cast<int>(m_packIcons.size());\n        refreshKit();\n    }\n    void onPackNext(CCObject*) {\n        refreshPackIcons();\n        m_usingPackIcon = true;\n        if (!m_packIcons.empty()) m_packIconIndex = (m_packIconIndex + 1) % static_cast<int>(m_packIcons.size());\n        refreshKit();\n    }\n    void onPrimary(CCObject*) {
         m_primary = (m_primary + 1) % PALETTE_COUNT;
         refreshKit();
     }
