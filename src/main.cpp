@@ -25,19 +25,18 @@ namespace {
 
 class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     struct Fields {
-        m_iconType = 0;
-        m_iconID = 1;
-        m_primary = 0;
-        m_secondary = 4;
-        m_glow = 6;
-        m_packIcons;
-        m_packIDs;
-        m_packNames;
-        m_packIndex = 0;
-        m_packIconIndex = 0;
-        m_usingPackIcon = false;
+        int m_iconType = 0;
+        int m_iconID = 1;
+        int m_primary = 0;
+        int m_secondary = 4;
+        int m_glow = 6;
+        std::vector<IconInfo*> m_packIcons;
+        std::vector<std::string> m_packIDs;
+        std::vector<std::string> m_packNames;
+        int m_packIndex = 0;
+        int m_packIconIndex = 0;
+        bool m_usingPackIcon = false;
     };
-
     bool init(GJGameLevel* level, bool noUI) {
         if (!LevelEditorLayer::init(level, noUI)) return false;
         if (noUI) return true;
