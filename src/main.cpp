@@ -241,8 +241,19 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     }
 
     void onApply(CCObject*) {
-        if (!m_editorUI || !m_editorUI->m_selectedObjects ||
-            m_editorUI->m_selectedObjects->count() == 0) {
+        if (!m_editorUI) return;
+
+        // GD stores a single selection separately from multi-selection.
+        std::vector<GameObject*> selected;
+        if (m_editorUI->m_selectedObject) selected.push_back(m_editorUI->m_selectedObject);
+        if (m_editorUI->m_selectedObjects) {
+            for (int i = 0; i < m_editorUI->m_selectedObjects->count(); ++i) {
+                auto object = static_cast<GameObject*>(m_editorUI->m_selectedObjects->objectAtIndex(i));
+                if (object && std::find(selected.begin(), selected.end(), object) == selected.end())
+                    selected.push_back(object);
+            }
+        }
+        if (selected.empty()) {
             FLAlertLayer::create("URCLAIM ICON KIT",
                 "First place and select a block in the editor. ICON KIT will replace that selection with the chosen icon artwork.",
                 "OK")->show();
@@ -250,16 +261,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         }
 
         // Anchor the generated artwork at the center of the first selected block.
-        auto anchor = static_cast<GameObject*>(m_editorUI->m_selectedObjects->objectAtIndex(0));
-        if (!anchor) return;
-        auto center = anchor->getPosition();
-
-        // Copy the selected objects before deleting them; the array is modified by deleteObject.
-        std::vector<GameObject*> selected;
-        for (int i = 0; i < m_editorUI->m_selectedObjects->count(); ++i) {
-            auto object = static_cast<GameObject*>(m_editorUI->m_selectedObjects->objectAtIndex(i));
-            if (object) selected.push_back(object);
-        }
+        auto center = selected.front()->getPosition();
         m_editorUI->deselectAll();
         for (auto object : selected) m_editorUI->deleteObject(object, false);
 
