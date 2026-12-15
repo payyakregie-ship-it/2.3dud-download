@@ -1,4 +1,4 @@
-name: Build URCLAIM Icon Kit (GD 2.2081 Android)
+name: Build URCLAIM Icon Kit (GD 2.2081 Android) # selectable icon grid + apply
 
 on:
   workflow_dispatch:
