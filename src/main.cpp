@@ -23,6 +23,66 @@ namespace {
     constexpr int PALETTE_COUNT = sizeof(palette) / sizeof(palette[0]);
 }
 
+
+class URCLAIMDraggableTab : public CCLayer {
+public:
+    std::function<void()> m_onTap;
+    bool m_dragged = false;
+    CCPoint m_lastTouch = CCPointZero;
+    CCPoint m_startTouch = CCPointZero;
+
+    static URCLAIMDraggableTab* create(std::function<void()> callback) {
+        auto ret = new URCLAIMDraggableTab();
+        if (ret && ret->initWithCallback(std::move(callback))) {
+            ret->autorelease();
+            return ret;
+        }
+        CC_SAFE_DELETE(ret);
+        return nullptr;
+    }
+
+    bool initWithCallback(std::function<void()> callback) {
+        if (!CCLayer::init()) return false;
+        m_onTap = std::move(callback);
+        this->setContentSize({112.f, 38.f});
+        this->setTouchEnabled(true);
+        auto bg = ButtonSprite::create("ICON KIT", 100, 0, 0.48f, true,
+            "goldFont.fnt", "GJ_button_01.png", 25.f);
+        if (bg) {
+            bg->setPosition({56.f, 19.f});
+            this->addChild(bg);
+        }
+        return true;
+    }
+
+    bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
+        auto p = this->convertToNodeSpace(touch->getLocation());
+        if (!CCRect(0.f, 0.f, 112.f, 38.f).containsPoint(p)) return false;
+        m_dragged = false;
+        m_lastTouch = touch->getLocation();
+        m_startTouch = m_lastTouch;
+        return true;
+    }
+
+    void ccTouchMoved(CCTouch* touch, CCEvent* event) override {
+        auto now = touch->getLocation();
+        auto delta = ccpSub(now, m_lastTouch);
+        if (ccpDistance(now, m_startTouch) > 7.f) m_dragged = true;
+        if (m_dragged) {
+            auto pos = ccpAdd(this->getPosition(), delta);
+            auto win = CCDirector::sharedDirector()->getWinSize();
+            pos.x = std::max(56.f, std::min(win.width - 56.f, pos.x));
+            pos.y = std::max(19.f, std::min(win.height - 19.f, pos.y));
+            this->setPosition(pos);
+        }
+        m_lastTouch = now;
+    }
+
+    void ccTouchEnded(CCTouch* touch, CCEvent* event) override {
+        if (!m_dragged && m_onTap) m_onTap();
+    }
+};
+
 class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     struct Fields {
         int m_iconType = 0;
@@ -42,20 +102,12 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         if (noUI) return true;
 
         auto size = CCDirector::sharedDirector()->getWinSize();
-        auto menu = CCMenu::create();
-        if (!menu) return true;
-
-        auto sprite = ButtonSprite::create("ICON KIT", 86, 0, 0.48f, true,
-            "goldFont.fnt", "GJ_button_01.png", 25.0f);
-        if (sprite) {
-            auto item = CCMenuItemSpriteExtra::create(
-                sprite, this, menu_selector(URCLAIMLevelEditorLayer::onOpenKit));
-            if (item) menu->addChild(item);
+        auto tab = URCLAIMDraggableTab::create([this]() { this->onOpenKit(nullptr); });
+        if (tab) {
+            tab->setID("urclaim-icon-kit-floating-tab");
+            tab->setPosition({size.width - 70.f, size.height * 0.5f});
+            this->addChild(tab, 2000);
         }
-
-        menu->setPosition({size.width - 62.0f, size.height - 65.0f});
-        menu->setID("urclaim-icon-kit-menu");
-        this->addChild(menu, 1000);
         return true;
     }
 
@@ -68,13 +120,16 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         auto panel = CCNode::create();
         if (!panel) return;
         panel->setID("urclaim-icon-kit-panel");
-        panel->setPosition({size.width - 155.0f, size.height * 0.48f});
-        this->addChild(panel, 1100);
+        auto uiScale = std::min(1.0f, size.height / 520.0f);
+        panel->setScale(uiScale);
+        panel->setPosition({size.width * 0.5f, size.height * 0.5f});
+        this->addChild(panel, 3000);
 
-        auto background = CCLayerColor::create({15, 15, 15, 245}, 300.0f, 470.0f);
+        auto background = CCLayerColor::create(
+            {15, 15, 15, 245}, size.width / uiScale, size.height / uiScale);
         if (background) {
-            background->setPosition({-150.0f, -235.0f});
-            panel->addChild(background);
+            background->setPosition({-size.width / (2.f * uiScale), -size.height / (2.f * uiScale)});
+            panel->addChild(background, -1);
         }
 
         auto title = CCLabelBMFont::create("URCLAIM ICON KIT", "goldFont.fnt");
