@@ -1,436 +1,100 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/LevelEditorLayer.hpp>
-#define MORE_ICONS_EVENTS
-#include <hiimjustin000.more_icons/include/MoreIcons.hpp>
-#include <algorithm>
-
+#include <Geode/modify/MenuLayer.hpp>
+#include "loader/ModCatalog.hpp"
 using namespace geode::prelude;
 
 namespace {
-    constexpr int ICON_COUNT = 8;
-    constexpr int MAX_ICON_ID = 500;
-
-    const char* iconNames[ICON_COUNT] = {
-        "Cube", "Ship", "Ball", "UFO", "Wave", "Robot", "Spider", "Swing"
-    };
-
-    const ccColor3B palette[] = {
-        {255, 70, 70}, {255, 170, 40}, {255, 235, 70},
-        {90, 220, 100}, {60, 190, 255}, {100, 100, 255},
-        {190, 90, 255}, {255, 100, 200}, {245, 245, 245},
-        {35, 35, 35}
-    };
-    constexpr int PALETTE_COUNT = sizeof(palette) / sizeof(palette[0]);
+    constexpr float W = 300.f, H = 300.f;
+    bool enabled(std::string_view id) {
+        return Mod::get()->getSavedValue<bool>(std::string("enabled.") + std::string(id), false);
+    }
+    void saveEnabled(std::string_view id, bool value) {
+        Mod::get()->setSavedValue<bool>(std::string("enabled.") + std::string(id), value);
+    }
 }
 
+class $modify(LoaderMenuLayer, MenuLayer) {
+    struct Fields { CCNode* panel = nullptr; };
 
-class URCLAIMDraggableTab : public CCLayer {
-public:
-    std::function<void()> m_onTap;
-    bool m_dragged = false;
-    CCPoint m_lastTouch = CCPointZero;
-    CCPoint m_startTouch = CCPointZero;
-
-    static URCLAIMDraggableTab* create(std::function<void()> callback) {
-        auto ret = new URCLAIMDraggableTab();
-        if (ret && ret->initWithCallback(std::move(callback))) {
-            ret->autorelease();
-            return ret;
-        }
-        CC_SAFE_DELETE(ret);
-        return nullptr;
-    }
-
-    bool initWithCallback(std::function<void()> callback) {
-        if (!CCLayer::init()) return false;
-        m_onTap = std::move(callback);
-        this->setContentSize({112.f, 38.f});
-        this->setTouchEnabled(true);
-        auto bg = ButtonSprite::create("ICON KIT", 100, 0, 0.48f, true,
+    bool init() {
+        if (!MenuLayer::init()) return false;
+        auto win = CCDirector::sharedDirector()->getWinSize();
+        auto sprite = ButtonSprite::create("2.3 LOADER", 100, 0, 0.55f, true,
             "goldFont.fnt", "GJ_button_01.png", 25.f);
-        if (bg) {
-            bg->setPosition({56.f, 19.f});
-            this->addChild(bg);
+        if (!sprite) return true;
+        auto button = CCMenuItemSpriteExtra::create(sprite, this,
+            menu_selector(LoaderMenuLayer::onOpenLoader));
+        auto menu = CCMenu::create();
+        if (button && menu) {
+            menu->addChild(button);
+            menu->setPosition({win.width - 72.f, win.height * 0.55f});
+            this->addChild(menu, 1000);
         }
         return true;
     }
 
-    bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
-        auto p = this->convertToNodeSpace(touch->getLocation());
-        if (!CCRect(0.f, 0.f, 112.f, 38.f).containsPoint(p)) return false;
-        m_dragged = false;
-        m_lastTouch = touch->getLocation();
-        m_startTouch = m_lastTouch;
-        return true;
-    }
-
-    void ccTouchMoved(CCTouch* touch, CCEvent* event) override {
-        auto now = touch->getLocation();
-        auto delta = ccpSub(now, m_lastTouch);
-        if (ccpDistance(now, m_startTouch) > 7.f) m_dragged = true;
-        if (m_dragged) {
-            auto pos = ccpAdd(this->getPosition(), delta);
-            auto win = CCDirector::sharedDirector()->getWinSize();
-            pos.x = std::max(56.f, std::min(win.width - 56.f, pos.x));
-            pos.y = std::max(19.f, std::min(win.height - 19.f, pos.y));
-            this->setPosition(pos);
-        }
-        m_lastTouch = now;
-    }
-
-    void ccTouchEnded(CCTouch* touch, CCEvent* event) override {
-        if (!m_dragged && m_onTap) m_onTap();
-    }
-};
-
-class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
-    struct Fields {
-        int m_iconType = 0;
-        int m_iconID = 1;
-        int m_primary = 0;
-        int m_secondary = 4;
-        int m_glow = 6;
-        std::vector<IconInfo*> m_packIcons;
-        std::vector<std::string> m_packIDs;
-        std::vector<std::string> m_packNames;
-        int m_packIndex = 0;
-        int m_packIconIndex = 0;
-        bool m_usingPackIcon = false;
-    };
-    bool init(GJGameLevel* level, bool noUI) {
-        if (!LevelEditorLayer::init(level, noUI)) return false;
-        if (noUI) return true;
-
-        auto size = CCDirector::sharedDirector()->getWinSize();
-        auto tab = URCLAIMDraggableTab::create([this]() { this->onOpenKit(nullptr); });
-        if (tab) {
-            tab->setID("urclaim-icon-kit-floating-tab");
-            tab->setPosition({size.width - 70.f, size.height * 0.5f});
-            this->addChild(tab, 2000);
-        }
-        return true;
-    }
-
-    void onOpenKit(CCObject*) {
-        if (getPanel()) return;
-
-        refreshPackList();
-        refreshPackIcons();
-        auto size = CCDirector::sharedDirector()->getWinSize();
+    void onOpenLoader(CCObject*) {
+        if (m_fields->panel) { onCloseLoader(nullptr); return; }
+        auto win = CCDirector::sharedDirector()->getWinSize();
         auto panel = CCNode::create();
         if (!panel) return;
-        panel->setID("urclaim-icon-kit-panel");
-        auto uiScale = std::min(1.0f, size.height / 520.0f);
-        panel->setScale(uiScale);
-        panel->setPosition({size.width * 0.5f, size.height * 0.5f});
-        this->addChild(panel, 3000);
+        panel->setContentSize({W, H});
+        panel->setPosition({win.width / 2.f - W / 2.f, win.height / 2.f - H / 2.f});
+        this->addChild(panel, 2000);
+        m_fields->panel = panel;
 
-        auto background = CCLayerColor::create(
-            {15, 15, 15, 245}, size.width / uiScale, size.height / uiScale);
-        if (background) {
-            background->setPosition({-size.width / (2.f * uiScale), -size.height / (2.f * uiScale)});
-            panel->addChild(background, -1);
-        }
+        auto bg = CCLayerColor::create({15, 15, 18, 245}, W, H);
+        if (bg) panel->addChild(bg, -1);
+        auto title = CCLabelBMFont::create("2.3 LOADER | MOD STORE", "goldFont.fnt");
+        if (title) { title->setScale(0.48f); title->setPosition({W/2, H-22}); panel->addChild(title); }
+        auto subtitle = CCLabelBMFont::create("GD 2.2081 - Android32 / Android64", "bigFont.fnt");
+        if (subtitle) { subtitle->setScale(0.28f); subtitle->setPosition({W/2, H-43}); panel->addChild(subtitle); }
 
-        auto title = CCLabelBMFont::create("URCLAIM ICON KIT", "goldFont.fnt");
-        if (title) {
-            title->setScale(0.48f);
-            title->setPosition({0, 178});
-            panel->addChild(title);
-        }
-
-        auto preview = SimplePlayer::create(m_fields->m_iconID);
-        if (preview) {
-            preview->setScale(1.0f);
-            preview->setPosition({0, 137});
-            panel->addChild(preview, 2, 20);
-            refreshPreview(panel);
-        }
-
-        addPackSelector(panel);
-        addPanelButton(panel, "TYPE <", menu_selector(URCLAIMLevelEditorLayer::onTypePrev), 92);
-        addPanelButton(panel, "TYPE >", menu_selector(URCLAIMLevelEditorLayer::onTypeNext), 62);
-        addGridButtons(panel);
-        addPanelButton(panel, "PACK ICON <", menu_selector(URCLAIMLevelEditorLayer::onPackPrev), -30);
-        addPanelButton(panel, "PACK ICON >", menu_selector(URCLAIMLevelEditorLayer::onPackNext), -60);
-        addPanelButton(panel, "PRIMARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onPrimary), -95);
-        addPanelButton(panel, "SECONDARY COLOR", menu_selector(URCLAIMLevelEditorLayer::onSecondary), -125);
-        addPanelButton(panel, "GLOW COLOR", menu_selector(URCLAIMLevelEditorLayer::onGlow), -155);
-        addPanelButton(panel, "OK - APPLY", menu_selector(URCLAIMLevelEditorLayer::onApply), -190);
-        addPanelButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onCloseKit), -220);
-        updatePanelText(panel);
-    }
-
-    void addPanelButton(CCNode* panel, char const* text, SEL_MenuHandler callback, float y) {
-        auto sprite = ButtonSprite::create(text, 150, 0, 0.42f, true,
-            "goldFont.fnt", "GJ_button_01.png", 25.0f);
-        if (!sprite) return;
-        auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
-        auto menu = CCMenu::create();
-        if (!item || !menu) return;
-        menu->addChild(item);
-        menu->setPosition({0, y});
-        panel->addChild(menu);
-    }
-
-    CCNode* getPanel() {
-        return this->getChildByID("urclaim-icon-kit-panel");
-    }
-
-    void refreshPreview(CCNode* panel) {
-        auto preview = typeinfo_cast<SimplePlayer*>(panel->getChildByTag(20));
-        if (!preview) return;
-        auto type = static_cast<IconType>(m_fields->m_iconType);
-        preview->updatePlayerFrame(m_fields->m_iconID, type);
-        if (m_fields->m_usingPackIcon && m_fields->m_packIconIndex >= 0 && m_fields->m_packIconIndex < static_cast<int>(m_fields->m_packIcons.size())) {
-            more_icons::updateSimplePlayer(preview, m_fields->m_packIcons[m_fields->m_packIconIndex]);
-        }
-        preview->setColors(palette[m_fields->m_primary], palette[m_fields->m_secondary]);
-        preview->enableCustomGlowColor(palette[m_fields->m_glow]);
-        preview->updateColors();
-    }
-
-    void updatePanelText(CCNode* panel) {
-        std::string selected = fmt::format("{} ID:{}", iconNames[m_fields->m_iconType], m_fields->m_iconID);
-        if (m_fields->m_usingPackIcon) {
-            if (m_fields->m_packIconIndex >= 0 && m_fields->m_packIconIndex < static_cast<int>(m_fields->m_packIcons.size())) {
-                selected = m_fields->m_packIcons[m_fields->m_packIconIndex]->getName();
-            } else {
-                selected = "No matching icons in this pack";
+        float y = H - 76.f;
+        for (std::size_t i = 0; i < loader23::kModCatalog.size(); ++i) {
+            auto const& mod = loader23::kModCatalog[i];
+            auto label = fmt::format("{} [{}]", mod.name, enabled(mod.id) ? "ON" : "OFF");
+            auto sprite = ButtonSprite::create(label.c_str(), 220, 0, 0.34f, true,
+                "goldFont.fnt", "GJ_button_01.png", 20.f);
+            auto item = sprite ? CCMenuItemSpriteExtra::create(sprite, this,
+                menu_selector(LoaderMenuLayer::onToggleMod)) : nullptr;
+            auto menu = CCMenu::create();
+            if (item && menu) {
+                item->setTag(static_cast<int>(i));
+                menu->addChild(item);
+                menu->setPosition({W/2, y});
+                panel->addChild(menu);
             }
+            y -= 25.f;
         }
-        auto label = CCLabelBMFont::create(
-            fmt::format("{}  P:{} S:{} G:{}", selected,
-                m_fields->m_primary + 1, m_fields->m_secondary + 1, m_fields->m_glow + 1).c_str(),
-            "bigFont.fnt");
-        if (!label) return;
-        label->setScale(0.27f);
-        label->setPosition({0, 88});
-        panel->addChild(label, 3, 21);
-    }
-
-    void refreshPackList() {
-        m_fields->m_packIDs.clear();
-        m_fields->m_packNames.clear();
-        if (!Loader::get()->isModLoaded("hiimjustin000.more_icons")) return;
-        for (auto const& [type, icons] : more_icons::getAllIcons()) {
-            for (auto const& info : icons) {
-                if (!info.inTexturePack() || info.getPackID().empty()) continue;
-                if (std::find(m_fields->m_packIDs.begin(), m_fields->m_packIDs.end(), info.getPackID()) == m_fields->m_packIDs.end()) {
-                    m_fields->m_packIDs.push_back(info.getPackID());
-                    m_fields->m_packNames.push_back(info.getPackName().empty() ? info.getPackID() : info.getPackName());
-                }
-            }
-        }
-        if (m_fields->m_packIndex >= static_cast<int>(m_fields->m_packIDs.size())) m_fields->m_packIndex = 0;
-    }
-
-    void refreshPackIcons() {
-        m_fields->m_packIcons.clear();
-        m_fields->m_packIconIndex = 0;
-        if (!Loader::get()->isModLoaded("hiimjustin000.more_icons") || m_fields->m_packIDs.empty()) return;
-        auto const& all = more_icons::getAllIcons();
-        auto found = all.find(static_cast<IconType>(m_fields->m_iconType));
-        if (found == all.end()) return;
-        for (auto const& info : found->second) {
-            if (info.inTexturePack() && info.getPackID() == m_fields->m_packIDs[m_fields->m_packIndex]) {
-                m_fields->m_packIcons.push_back(const_cast<IconInfo*>(&info));
-            }
+        auto note = CCLabelBMFont::create("Downloads require published, verified packages.", "bigFont.fnt");
+        if (note) { note->setScale(0.235f); note->setPosition({W/2, 16}); panel->addChild(note); }
+        auto closeSprite = ButtonSprite::create("CLOSE", 70, 0, 0.4f, true,
+            "goldFont.fnt", "GJ_button_01.png", 20.f);
+        auto close = closeSprite ? CCMenuItemSpriteExtra::create(closeSprite, this,
+            menu_selector(LoaderMenuLayer::onCloseLoader)) : nullptr;
+        auto closeMenu = CCMenu::create();
+        if (close && closeMenu) {
+            closeMenu->addChild(close);
+            closeMenu->setPosition({W-43, H-20});
+            panel->addChild(closeMenu);
         }
     }
 
-    void addPackSelector(CCNode* panel) {
-        std::string label = "PACK: NONE";
-        if (!m_fields->m_packNames.empty() && m_fields->m_packIndex < static_cast<int>(m_fields->m_packNames.size())) {
-            label = fmt::format("PACK: {}", m_fields->m_packNames[m_fields->m_packIndex]);
-        }
-        auto sprite = ButtonSprite::create(label.c_str(), 110, 0, 0.34f, true,
-            "goldFont.fnt", "GJ_button_01.png", 25.0f);
-        if (!sprite) return;
-        auto item = CCMenuItemSpriteExtra::create(sprite, this,
-            menu_selector(URCLAIMLevelEditorLayer::onNextPack));
-        auto menu = CCMenu::create();
-        if (!item || !menu) return;
-        menu->addChild(item);
-        menu->setPosition({65, 155});
-        menu->setTag(30);
-        panel->addChild(menu);
-    }
-
-    void addGridButtons(CCNode* panel) {
-        auto menu = CCMenu::create();
-        if (!menu) return;
-        menu->setPosition({0, 0});
-        int first = ((m_fields->m_iconID - 1) / 8) * 8 + 1;
-        for (int i = 0; i < 8; ++i) {
-            int id = first + i;
-            auto buttonSprite = ButtonSprite::create(fmt::format("{}", id).c_str(), 42, 0, 0.36f, true,
-                "goldFont.fnt", "GJ_button_01.png", 25.0f);
-            if (!buttonSprite) continue;
-            auto item = CCMenuItemSpriteExtra::create(buttonSprite, this,
-                menu_selector(URCLAIMLevelEditorLayer::onGridSelect));
-            if (!item) continue;
-            item->setTag(id);
-            item->setPosition({-78.0f + (i % 4) * 52.0f, 26.0f - (i / 4) * 35.0f});
-            menu->addChild(item);
-        }
-        panel->addChild(menu, 4, 40);
-    }
-
-    void refreshKit() {
-        auto panel = getPanel();
-        if (!panel) return;
-        if (auto old = panel->getChildByTag(21)) old->removeFromParent();
-        if (auto grid = panel->getChildByTag(40)) grid->removeFromParent();
-        refreshPreview(panel);
-        addGridButtons(panel);
-        updatePanelText(panel);
-    }
-
-    void onGridSelect(CCObject* sender) {
+    void onToggleMod(CCObject* sender) {
         auto item = typeinfo_cast<CCMenuItem*>(sender);
         if (!item) return;
-        m_fields->m_iconID = item->getTag();
-        m_fields->m_usingPackIcon = false;
-        refreshKit();
+        int index = item->getTag();
+        if (index < 0 || index >= static_cast<int>(loader23::kModCatalog.size())) return;
+        auto const& mod = loader23::kModCatalog[static_cast<std::size_t>(index)];
+        saveEnabled(mod.id, !enabled(mod.id));
+        onCloseLoader(nullptr);
+        onOpenLoader(nullptr);
     }
 
-    void onApply(CCObject*) {
-        if (!m_editorUI) return;
-
-        // GD stores a single selection separately from multi-selection.
-        std::vector<GameObject*> selected;
-        if (m_editorUI->m_selectedObject) selected.push_back(m_editorUI->m_selectedObject);
-        if (m_editorUI->m_selectedObjects) {
-            for (int i = 0; i < m_editorUI->m_selectedObjects->count(); ++i) {
-                auto object = static_cast<GameObject*>(m_editorUI->m_selectedObjects->objectAtIndex(i));
-                if (object && std::find(selected.begin(), selected.end(), object) == selected.end())
-                    selected.push_back(object);
-            }
-        }
-        if (selected.empty()) {
-            FLAlertLayer::create("URCLAIM ICON KIT",
-                "First place and select a block in the editor. ICON KIT will replace that selection with the chosen icon artwork.",
-                "OK")->show();
-            return;
-        }
-
-        // Anchor the generated artwork at the center of the first selected block.
-        auto center = selected.front()->getPosition();
-        m_editorUI->deselectAll();
-        for (auto object : selected) m_editorUI->deleteObject(object, false);
-
-        // A compact 9x9 pixel-art stamp is made from real editor objects.
-        // Each mode has its own silhouette; the chosen icon ID changes its details.
-        static const char* shapes[ICON_COUNT][9] = {
-            {"..#####..",".##...##.","##.....##","##.....##","##.....##","##.....##",".##...##.","..#####..","........."}, // Cube
-            {"....#....","...###...","..#####..","#########","..#####..","...###...","....#....",".........","........."}, // Ship
-            {"...###...","..#####..",".#######.","#########","#########","#########",".#######.","..#####...","...###..."}, // Ball
-            {"..#####..",".#######.","#########","##.###.##","#########","..#####..","...###...",".........","........."}, // UFO
-            {"#........","##.......",".##......","..##.....","...##....","....##...",".....##..","......##.",".......#."}, // Wave
-            {"..#####..",".##...##.","##.....##","##.###.##","##.....##",".##...##.","..#####..","...###...","...###..."}, // Robot
-            {"##.....##",".##...##.","..##.##..","...###...","...###...","..##.##..",".##...##.","##.....##","........."}, // Spider
-            {"...###...","..#####..",".##...##.","##.....##","##.....##",".##...##.","..#####..","...###...","........."}  // Swing
-        };
-
-        auto primary = palette[m_fields->m_primary];
-        auto secondary = palette[m_fields->m_secondary];
-        auto glow = palette[m_fields->m_glow];
-        int made = 0;
-        constexpr float PIXEL_STEP = 3.2f;
-        constexpr float PIXEL_SCALE = 0.105f;
-
-        for (int row = 0; row < 9; ++row) {
-            for (int col = 0; col < 9; ++col) {
-                char pixel = shapes[m_fields->m_iconType][row][col];
-                if (pixel == '.' || pixel == '\0') continue;
-
-                // Small ID-dependent cutouts/details make different kit entries distinct.
-                bool accent = ((row * 7 + col * 11 + m_fields->m_iconID) % 5) == 0;
-                auto object = this->createObject(1, {
-                    center.x + (col - 4) * PIXEL_STEP,
-                    center.y + (4 - row) * PIXEL_STEP
-                }, true);
-                if (!object) continue;
-                object->setScale(PIXEL_SCALE);
-                object->setObjectColor(accent ? secondary : primary);
-                object->setGlowColor(glow);
-                object->m_customGlowColor = true;
-                object->m_hasNoGlow = false;
-                object->m_isSelected = false;
-                ++made;
-            }
-        }
-
-        if (made == 0) {
-            FLAlertLayer::create("URCLAIM ICON KIT", "Could not create the icon artwork.", "OK")->show();
-            return;
-        }
-
-        FLAlertLayer::create("URCLAIM ICON KIT",
-            fmt::format("Placed {} editor objects as your selected {} artwork. The artwork is part of the level.", made, iconNames[m_fields->m_iconType]).c_str(),
-            "OK")->show();
-        onCloseKit(nullptr);
-    }
-
-    void onTypePrev(CCObject*) {
-        m_fields->m_iconType = (m_fields->m_iconType + ICON_COUNT - 1) % ICON_COUNT;
-        if (m_fields->m_usingPackIcon) refreshPackIcons();
-        refreshKit();
-    }
-    void onTypeNext(CCObject*) {
-        m_fields->m_iconType = (m_fields->m_iconType + 1) % ICON_COUNT;
-        if (m_fields->m_usingPackIcon) refreshPackIcons();
-        refreshKit();
-    }
-    void onIconPrev(CCObject*) {
-        m_fields->m_usingPackIcon = false;
-        m_fields->m_iconID = m_fields->m_iconID <= 1 ? MAX_ICON_ID : m_fields->m_iconID - 1;
-        refreshKit();
-    }
-    void onIconNext(CCObject*) {
-        m_fields->m_usingPackIcon = false;
-        m_fields->m_iconID = m_fields->m_iconID >= MAX_ICON_ID ? 1 : m_fields->m_iconID + 1;
-        refreshKit();
-    }
-    void onNextPack(CCObject*) {
-        refreshPackList();
-        if (!m_fields->m_packIDs.empty()) m_fields->m_packIndex = (m_fields->m_packIndex + 1) % static_cast<int>(m_fields->m_packIDs.size());
-        m_fields->m_usingPackIcon = true;
-        refreshPackIcons();
-        if (auto panel = getPanel()) {
-            if (auto menu = panel->getChildByTag(30)) menu->removeFromParent();
-            addPackSelector(panel);
-        }
-        refreshKit();
-    }
-    void onPackPrev(CCObject*) {
-        m_fields->m_usingPackIcon = true;
-        if (!m_fields->m_packIcons.empty()) m_fields->m_packIconIndex = (m_fields->m_packIconIndex + static_cast<int>(m_fields->m_packIcons.size()) - 1) % static_cast<int>(m_fields->m_packIcons.size());
-        refreshKit();
-    }
-    void onPackNext(CCObject*) {
-        m_fields->m_usingPackIcon = true;
-        if (!m_fields->m_packIcons.empty()) m_fields->m_packIconIndex = (m_fields->m_packIconIndex + 1) % static_cast<int>(m_fields->m_packIcons.size());
-        refreshKit();
-    }
-    void onPrimary(CCObject*) {
-        m_fields->m_primary = (m_fields->m_primary + 1) % PALETTE_COUNT;
-        refreshKit();
-    }
-    void onSecondary(CCObject*) {
-        m_fields->m_secondary = (m_fields->m_secondary + 1) % PALETTE_COUNT;
-        refreshKit();
-    }
-    void onGlow(CCObject*) {
-        m_fields->m_glow = (m_fields->m_glow + 1) % PALETTE_COUNT;
-        refreshKit();
-    }
-    void onCloseKit(CCObject*) {
-        if (auto panel = getPanel()) panel->removeFromParent();
+    void onCloseLoader(CCObject*) {
+        if (m_fields->panel) { m_fields->panel->removeFromParent(); m_fields->panel = nullptr; }
     }
 };
 
-$execute {
-    log::info("URCLAIM Icon Kit loaded.");
-}
+$execute { log::info("2.3 Loader framework initialized."); }
