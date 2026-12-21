@@ -247,7 +247,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             {"CONTROLLER", {"No Input", "Always Dash", "Dash When Press", "Hold to Dash", "Ignore ESC", "Mouse Input", "Touch Input"}},
             {"LEVEL", {"No Coins", "Coins Always", "Collect All Coins", "Unlock All Icons", "Unlock All Colors", "Instant Rewards"}},
             {"STATUS", {"FPS Counter", "CPS Counter", "Frame Counter", "Percentage", "Attempts", "Jumps", "Position", "Level Time", "Session Time", "Clock", "Best Run", "Replay State"}},
-            {"RECORDING", {"Replay Recording", "Replay Playback", "Auto Clicker", "Replay Input Blocking", "Replay Saving"}},
+            {"RECORDING", {"Replay Recording", "Replay Playback", "Auto Clicker", "Replay Input Blocking", "Replay Saving", "Show Bot Clicks"}},
             {"UTILITY", {"Quick Restart", "Reset Level", "Practice Music", "Speed Test", "Text Mode", "Custom FPS"}},
             {"2.3 DUD", {"Bot Recorder", "Record", "Save", "Play", "Stop", "About", "Close"}}
         };
@@ -319,7 +319,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         addMiniPanel("BOT RECORDER", {"[ ] RECORD     [ ] SAVE", "[>] PLAY       [ ] STOP"},
                      -size.width * 0.48f, -size.height * 0.43f, std::min(230.f, size.width * 0.31f));
         addMiniPanel("2.3 DUD FEATURES", {"Replay Recording", "Replay Playback", "Auto Clicker",
-                     "Frame Counter", "FPS Counter", "Editor Hitboxes", "Multiple Trails", "StartPos Support"},
+                     "Frame Counter", "FPS Counter", "Show Bot Clicks", "Editor Hitboxes", "Multiple Trails", "StartPos Support"},
                      -size.width * 0.48f, -size.height * 0.42f + 66.f, std::min(230.f, size.width * 0.31f));
         addMiniPanel("LIVE STATUS", {"FPS: --   CPS: --", "Frame: --   %: --", "Attempts: --",
                      "Jumps: --   Position: --", "Level Time: --", "Replay: OFF"},
