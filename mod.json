@@ -14,5 +14,13 @@
       "version": ">=v2.1.3",
       "importance": "suggested"
     }
+  },
+  "settings": {
+    "show-android-clicks": {
+      "name": "Show Android Clicks",
+      "description": "Show a fading touch circle wherever the screen is tapped during gameplay.",
+      "type": "bool",
+      "default": true
+    }
   }
 }
