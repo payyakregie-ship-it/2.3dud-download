@@ -143,7 +143,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         else onOpenCodeGate(nullptr);
     }
 
-    void keyDown(enumKeyCodes key) override {
+    void keyDown(enumKeyCodes key, double timestamp) override {
         if (key == enumKeyCodes::KEY_A) {
             if (m_fields->m_codeUnlocked) onOpenDUD(nullptr);
             else onOpenCodeGate(nullptr);
@@ -154,7 +154,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             onCloseCodeGate(nullptr);
             return;
         }
-        LevelEditorLayer::keyDown(key);
+        LevelEditorLayer::keyDown(key, timestamp);
     }
 
     void onOpenCodeGate(CCObject*) {
