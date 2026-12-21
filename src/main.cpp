@@ -31,9 +31,9 @@ public:
     CCPoint m_lastTouch = CCPointZero;
     CCPoint m_startTouch = CCPointZero;
 
-    static URCLAIMDraggableTab* create(std::function<void()> callback) {
+    static URCLAIMDraggableTab* create(std::function<void()> callback, char const* label = "ICON KIT") {
         auto ret = new URCLAIMDraggableTab();
-        if (ret && ret->initWithCallback(std::move(callback))) {
+        if (ret && ret->initWithCallback(std::move(callback), label)) {
             ret->autorelease();
             return ret;
         }
@@ -41,12 +41,12 @@ public:
         return nullptr;
     }
 
-    bool initWithCallback(std::function<void()> callback) {
+    bool initWithCallback(std::function<void()> callback, char const* label) {
         if (!CCLayer::init()) return false;
         m_onTap = std::move(callback);
         this->setContentSize({112.f, 38.f});
         this->setTouchEnabled(true);
-        auto bg = ButtonSprite::create("ICON KIT", 100, 0, 0.48f, true,
+        auto bg = ButtonSprite::create(label, 100, 0, 0.48f, true,
             "goldFont.fnt", "GJ_button_01.png", 25.f);
         if (bg) {
             bg->setPosition({56.f, 19.f});
@@ -108,7 +108,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             tab->setPosition({size.width - 70.f, size.height * 0.5f});
             this->addChild(tab, 2000);
         }
-        auto dudTab = URCLAIMDraggableTab::create([this]() { this->onOpenDUD(nullptr); });
+        auto dudTab = URCLAIMDraggableTab::create([this]() { this->onOpenDUD(nullptr); }, "2.3 DUD");
         if (dudTab) {
             dudTab->setID("dud-free-floating-tab");
             dudTab->setPosition({size.width - 70.f, size.height * 0.5f - 48.f});
