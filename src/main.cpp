@@ -220,24 +220,86 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         panel->setID("dud-free-panel");
         panel->setPosition({size.width * 0.5f, size.height * 0.5f});
         this->addChild(panel, 3500);
-        auto bg = CCLayerColor::create({12, 12, 16, 248}, size.width * 0.82f, size.height * 0.82f);
-        if (bg) {
-            bg->setPosition({-size.width * 0.41f, -size.height * 0.41f});
-            panel->addChild(bg);
+
+        // Mega Hack-inspired cascading columns: compact dark panels,
+        // vivid pink category bars, and feature rows extending downward.
+        auto backdrop = CCLayerColor::create({8, 8, 10, 185}, size.width, size.height);
+        if (backdrop) {
+            backdrop->setPosition({-size.width * 0.5f, -size.height * 0.5f});
+            panel->addChild(backdrop);
         }
-        auto title = CCLabelBMFont::create("2.3 DUD  /  FREE", "goldFont.fnt");
-        if (title) { title->setScale(0.65f); title->setPosition({0, size.height * 0.32f}); panel->addChild(title); }
-        auto subtitle = CCLabelBMFont::create("MOD MENU  •  GEODE EDITION", "bigFont.fnt");
-        if (subtitle) { subtitle->setScale(0.32f); subtitle->setPosition({0, size.height * 0.25f}); panel->addChild(subtitle); }
-        addDUDButton(panel, "PERFORMANCE", menu_selector(URCLAIMLevelEditorLayer::onDUDStats), size.height * 0.10f);
-        addDUDButton(panel, "ICON KIT", menu_selector(URCLAIMLevelEditorLayer::onDUDIconKit), size.height * 0.01f);
-        if (m_fields->m_codeUnlocked) {
-            auto codes = CCLabelBMFont::create("CODES: mega | ahhh | dum | hello | destroy", "bigFont.fnt");
-            if (codes) { codes->setScale(0.30f); codes->setPosition({0, -size.height * 0.10f}); panel->addChild(codes); }
+        auto title = CCLabelBMFont::create("2.3 DUD FREE", "goldFont.fnt");
+        if (title) {
+            title->setAnchorPoint({0.f, 0.5f});
+            title->setPosition({-size.width * 0.47f, size.height * 0.43f});
+            title->setScale(0.48f);
+            panel->addChild(title);
         }
-        addDUDButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onDUDClose), -size.height * 0.15f);
-        auto status = CCLabelBMFont::create("WORKING: FPS / DRAW-CALL STATS TOGGLE", "bigFont.fnt");
-        if (status) { status->setScale(0.27f); status->setPosition({0, -size.height * 0.25f}); panel->addChild(status); }
+
+        struct Column {
+            char const* heading;
+            std::vector<char const*> rows;
+        };
+        std::vector<Column> columns = {
+            {"RECORDING", {"Replay Recording", "Replay Playback", "Auto Clicker", "Replay Input Blocking", "Replay Saving", "RECORD", "SAVE", "PLAY"}},
+            {"STATUS", {"FPS Counter", "CPS Counter", "Frame Counter", "Percentage", "Attempts", "Jumps", "Position", "Level Time", "Session Time", "Clock", "Best Run", "Replay State"}},
+            {"EDITOR", {"Multiple Editor Trails", "Editor Hitboxes", "StartPos Support"}},
+            {"PLAYER", {"Player Options", "Practice Options", "Input Options"}},
+            {"CREATOR", {"Editor Options", "Object Options", "Build Helpers"}},
+            {"LEVEL", {"Level Options", "Progress Options", "Completion Options"}},
+            {"UTILITY", {"Settings", "Hotkeys: R", "Close Menu"}}
+        };
+
+        const float gap = 5.f;
+        const float colWidth = std::max(105.f, std::min(154.f, (size.width * 0.94f - gap * 6.f) / 7.f));
+        const float top = size.height * 0.34f;
+        const float headerH = 22.f;
+        const float rowH = 17.f;
+        float x = -((colWidth * 7.f + gap * 6.f) * 0.5f);
+        for (size_t i = 0; i < columns.size(); ++i) {
+            auto const& column = columns[i];
+            float height = headerH + rowH * static_cast<float>(column.rows.size()) + 10.f;
+            auto body = CCLayerColor::create({23, 23, 26, 245}, colWidth, height);
+            if (body) {
+                body->setAnchorPoint({0.f, 1.f});
+                body->setPosition({x, top});
+                panel->addChild(body);
+                auto bar = CCLayerColor::create({220, 35, 91, 255}, colWidth, headerH);
+                if (bar) {
+                    bar->setAnchorPoint({0.f, 1.f});
+                    bar->setPosition({0.f, height - headerH});
+                    body->addChild(bar);
+                }
+                auto heading = CCLabelBMFont::create(column.heading, "bigFont.fnt");
+                if (heading) {
+                    heading->setAnchorPoint({0.f, 0.5f});
+                    heading->setPosition({6.f, height - headerH * 0.5f});
+                    heading->setScale(0.27f);
+                    body->addChild(heading);
+                }
+                for (size_t j = 0; j < column.rows.size(); ++j) {
+                    auto row = CCLabelBMFont::create(column.rows[j], "chatFont.fnt");
+                    if (row) {
+                        row->setAnchorPoint({0.f, 0.5f});
+                        row->setPosition({6.f, height - headerH - 9.f - rowH * static_cast<float>(j)});
+                        row->setScale(0.34f);
+                        row->setColor({220, 220, 224});
+                        body->addChild(row);
+                    }
+                }
+            }
+            x += colWidth + gap;
+        }
+
+        auto closeSprite = ButtonSprite::create("CLOSE", 90, 0, 0.42f, true, "goldFont.fnt", "GJ_button_01.png", 20.f);
+        auto close = CCMenuItemSpriteExtra::create(closeSprite, this,
+            menu_selector(URCLAIMLevelEditorLayer::onDUDClose));
+        auto menu = CCMenu::create();
+        if (close && menu) {
+            menu->addChild(close);
+            menu->setPosition({size.width * 0.44f, -size.height * 0.43f});
+            panel->addChild(menu);
+        }
     }
 
     void addDUDButton(CCNode* panel, char const* text, SEL_MenuHandler callback, float y) {
