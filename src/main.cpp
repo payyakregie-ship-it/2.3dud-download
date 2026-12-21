@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelEditorLayer.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #define MORE_ICONS_EVENTS
 #include <hiimjustin000.more_icons/include/MoreIcons.hpp>
 #include <algorithm>
