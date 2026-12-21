@@ -119,13 +119,28 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             dudTab->setPosition({size.width - 70.f, size.height * 0.5f - 48.f});
             this->addChild(dudTab, 2000);
         }
-        auto codeTab = URCLAIMDraggableTab::create([this]() { this->onOpenCodeGate(nullptr); }, "F");
-        if (codeTab) {
-            codeTab->setID("dud-code-floating-button");
-            codeTab->setPosition({size.width - 30.f, size.height * 0.5f + 48.f});
-            this->addChild(codeTab, 2100);
+        // Round R access button on the right. Use a native menu item so
+        // Geometry Dash handles taps/clicks reliably on Android and Windows.
+        auto rSprite = ButtonSprite::create("R", 42, 0, 0.58f, true,
+            "goldFont.fnt", "GJ_button_02.png", 25.f);
+        if (rSprite) {
+            auto rButton = CCMenuItemSpriteExtra::create(rSprite, this,
+                menu_selector(URCLAIMLevelEditorLayer::onRButton));
+            auto rMenu = CCMenu::create();
+            if (rButton && rMenu) {
+                rButton->setID("dud-r-circle-button");
+                rMenu->addChild(rButton);
+                rMenu->setPosition({size.width - 30.f, size.height * 0.5f + 48.f});
+                rMenu->setID("dud-r-circle-menu");
+                this->addChild(rMenu, 5000);
+            }
         }
         return true;
+    }
+
+    void onRButton(CCObject*) {
+        if (m_fields->m_codeUnlocked) onOpenDUD(nullptr);
+        else onOpenCodeGate(nullptr);
     }
 
     void keyDown(enumKeyCodes key) override {
