@@ -241,21 +241,23 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             std::vector<char const*> rows;
         };
         std::vector<Column> columns = {
-            {"RECORDING", {"Replay Recording", "Replay Playback", "Auto Clicker", "Replay Input Blocking", "Replay Saving", "RECORD", "SAVE", "PLAY"}},
+            {"MEGA HACK", {"Auto Practice", "Practice Mode", "Instant Complete", "No Death Effect", "No Particles", "Show Hitboxes", "Show Layout"}},
+            {"PLAYER", {"God Mode", "No Clip", "Speedhack", "Player 2x Speed", "Jumps Bypass", "No Gravity", "Freeze Player"}},
+            {"CREATOR", {"Editor Trail", "Editor Hitboxes", "StartPos Support", "Multiple Trails", "Show Grid", "Snap to Grid"}},
+            {"CONTROLLER", {"No Input", "Always Dash", "Dash When Press", "Hold to Dash", "Ignore ESC", "Mouse Input", "Touch Input"}},
+            {"LEVEL", {"No Coins", "Coins Always", "Collect All Coins", "Unlock All Icons", "Unlock All Colors", "Instant Rewards"}},
             {"STATUS", {"FPS Counter", "CPS Counter", "Frame Counter", "Percentage", "Attempts", "Jumps", "Position", "Level Time", "Session Time", "Clock", "Best Run", "Replay State"}},
-            {"EDITOR", {"Multiple Editor Trails", "Editor Hitboxes", "StartPos Support"}},
-            {"PLAYER", {"Player Options", "Practice Options", "Input Options"}},
-            {"CREATOR", {"Editor Options", "Object Options", "Build Helpers"}},
-            {"LEVEL", {"Level Options", "Progress Options", "Completion Options"}},
-            {"UTILITY", {"Settings", "Hotkeys: R", "Close Menu"}}
+            {"RECORDING", {"Replay Recording", "Replay Playback", "Auto Clicker", "Replay Input Blocking", "Replay Saving"}},
+            {"UTILITY", {"Quick Restart", "Reset Level", "Practice Music", "Speed Test", "Text Mode", "Custom FPS"}},
+            {"2.3 DUD", {"Bot Recorder", "Record", "Save", "Play", "Stop", "About", "Close"}}
         };
 
-        const float gap = 5.f;
-        const float colWidth = std::max(105.f, std::min(154.f, (size.width * 0.94f - gap * 6.f) / 7.f));
-        const float top = size.height * 0.34f;
+        const float gap = 3.f;
+        const float colWidth = std::max(68.f, std::min(142.f, (size.width * 0.97f - gap * 8.f) / 9.f));
+        const float top = size.height * 0.40f;
         const float headerH = 22.f;
         const float rowH = 17.f;
-        float x = -((colWidth * 7.f + gap * 6.f) * 0.5f);
+        float x = -((colWidth * 9.f + gap * 8.f) * 0.5f);
         for (size_t i = 0; i < columns.size(); ++i) {
             auto const& column = columns[i];
             float height = headerH + rowH * static_cast<float>(column.rows.size()) + 10.f;
@@ -274,7 +276,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
                 if (heading) {
                     heading->setAnchorPoint({0.f, 0.5f});
                     heading->setPosition({6.f, height - headerH * 0.5f});
-                    heading->setScale(0.27f);
+                    heading->setScale(0.23f);
                     body->addChild(heading);
                 }
                 for (size_t j = 0; j < column.rows.size(); ++j) {
@@ -282,7 +284,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
                     if (row) {
                         row->setAnchorPoint({0.f, 0.5f});
                         row->setPosition({6.f, height - headerH - 9.f - rowH * static_cast<float>(j)});
-                        row->setScale(0.34f);
+                        row->setScale(0.29f);
                         row->setColor({220, 220, 224});
                         body->addChild(row);
                     }
@@ -290,6 +292,38 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             }
             x += colWidth + gap;
         }
+
+        // Compact recorder panel at lower-left, styled to match the reference.
+        auto addMiniPanel = [&](char const* headingText, std::vector<char const*> lines,
+                                float px, float py, float pw) {
+            float ph = 25.f + static_cast<float>(lines.size()) * 19.f;
+            auto box = CCLayerColor::create({18, 18, 21, 248}, pw, ph);
+            if (!box) return;
+            box->setPosition({px, py});
+            panel->addChild(box, 2);
+            auto bar = CCLayerColor::create({220, 35, 91, 255}, pw, 22.f);
+            if (bar) { bar->setPosition({0.f, ph - 22.f}); box->addChild(bar); }
+            auto head = CCLabelBMFont::create(headingText, "bigFont.fnt");
+            if (head) { head->setAnchorPoint({0.f, 0.5f}); head->setPosition({6.f, ph - 11.f}); head->setScale(0.28f); box->addChild(head); }
+            for (size_t k = 0; k < lines.size(); ++k) {
+                auto label = CCLabelBMFont::create(lines[k], "chatFont.fnt");
+                if (label) {
+                    label->setAnchorPoint({0.f, 0.5f});
+                    label->setPosition({7.f, ph - 31.f - 19.f * static_cast<float>(k)});
+                    label->setScale(0.31f);
+                    label->setColor({235, 235, 238});
+                    box->addChild(label);
+                }
+            }
+        };
+        addMiniPanel("BOT RECORDER", {"[ ] RECORD     [ ] SAVE", "[>] PLAY       [ ] STOP"},
+                     -size.width * 0.48f, -size.height * 0.43f, std::min(230.f, size.width * 0.31f));
+        addMiniPanel("2.3 DUD FEATURES", {"Replay Recording", "Replay Playback", "Auto Clicker",
+                     "Frame Counter", "FPS Counter", "Editor Hitboxes", "Multiple Trails", "StartPos Support"},
+                     -size.width * 0.48f, -size.height * 0.42f + 66.f, std::min(230.f, size.width * 0.31f));
+        addMiniPanel("LIVE STATUS", {"FPS: --   CPS: --", "Frame: --   %: --", "Attempts: --",
+                     "Jumps: --   Position: --", "Level Time: --", "Replay: OFF"},
+                     size.width * 0.34f, -size.height * 0.43f, std::min(190.f, size.width * 0.30f));
 
         auto closeSprite = ButtonSprite::create("CLOSE", 90, 0, 0.42f, true, "goldFont.fnt", "GJ_button_01.png", 20.f);
         auto close = CCMenuItemSpriteExtra::create(closeSprite, this,
