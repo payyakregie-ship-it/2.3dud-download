@@ -104,6 +104,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     bool init(GJGameLevel* level, bool noUI) {
         if (!LevelEditorLayer::init(level, noUI)) return false;
         if (noUI) return true;
+        this->setKeyboardEnabled(true);
 
         auto size = CCDirector::sharedDirector()->getWinSize();
         auto tab = URCLAIMDraggableTab::create([this]() { this->onOpenKit(nullptr); });
@@ -125,6 +126,20 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             this->addChild(codeTab, 2100);
         }
         return true;
+    }
+
+    void keyDown(enumKeyCodes key) override {
+        if (key == enumKeyCodes::KEY_A) {
+            if (m_fields->m_codeUnlocked) onOpenDUD(nullptr);
+            else onOpenCodeGate(nullptr);
+            return;
+        }
+        if (key == enumKeyCodes::KEY_B) {
+            onDUDClose(nullptr);
+            onCloseCodeGate(nullptr);
+            return;
+        }
+        LevelEditorLayer::keyDown(key);
     }
 
     void onOpenCodeGate(CCObject*) {
