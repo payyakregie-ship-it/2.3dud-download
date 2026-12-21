@@ -108,7 +108,60 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             tab->setPosition({size.width - 70.f, size.height * 0.5f});
             this->addChild(tab, 2000);
         }
+        auto dudTab = URCLAIMDraggableTab::create([this]() { this->onOpenDUD(nullptr); });
+        if (dudTab) {
+            dudTab->setID("dud-free-floating-tab");
+            dudTab->setPosition({size.width - 70.f, size.height * 0.5f - 48.f});
+            this->addChild(dudTab, 2000);
+        }
         return true;
+    }
+
+    void onOpenDUD(CCObject*) {
+        if (this->getChildByID("dud-free-panel")) return;
+        auto size = CCDirector::sharedDirector()->getWinSize();
+        auto panel = CCNode::create();
+        if (!panel) return;
+        panel->setID("dud-free-panel");
+        panel->setPosition({size.width * 0.5f, size.height * 0.5f});
+        this->addChild(panel, 3500);
+        auto bg = CCLayerColor::create({12, 12, 16, 248}, size.width * 0.82f, size.height * 0.82f);
+        if (bg) {
+            bg->setPosition({-size.width * 0.41f, -size.height * 0.41f});
+            panel->addChild(bg);
+        }
+        auto title = CCLabelBMFont::create("2.3 DUD  /  FREE", "goldFont.fnt");
+        if (title) { title->setScale(0.65f); title->setPosition({0, size.height * 0.32f}); panel->addChild(title); }
+        auto subtitle = CCLabelBMFont::create("MOD MENU  •  GEODE EDITION", "bigFont.fnt");
+        if (subtitle) { subtitle->setScale(0.32f); subtitle->setPosition({0, size.height * 0.25f}); panel->addChild(subtitle); }
+        addDUDButton(panel, "PERFORMANCE", menu_selector(URCLAIMLevelEditorLayer::onDUDStats), size.height * 0.10f);
+        addDUDButton(panel, "ICON KIT", menu_selector(URCLAIMLevelEditorLayer::onDUDIconKit), size.height * 0.01f);
+        addDUDButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onDUDClose), -size.height * 0.15f);
+        auto status = CCLabelBMFont::create("WORKING: FPS / DRAW-CALL STATS TOGGLE", "bigFont.fnt");
+        if (status) { status->setScale(0.27f); status->setPosition({0, -size.height * 0.25f}); panel->addChild(status); }
+    }
+
+    void addDUDButton(CCNode* panel, char const* text, SEL_MenuHandler callback, float y) {
+        auto sprite = ButtonSprite::create(text, 180, 0, 0.48f, true, "goldFont.fnt", "GJ_button_01.png", 25.f);
+        if (!sprite) return;
+        auto item = CCMenuItemSpriteExtra::create(sprite, this, callback);
+        auto menu = CCMenu::create();
+        if (!item || !menu) return;
+        menu->addChild(item);
+        menu->setPosition({0, y});
+        panel->addChild(menu);
+    }
+
+    void onDUDStats(CCObject*) {
+        auto director = CCDirector::sharedDirector();
+        director->setDisplayStats(!director->isDisplayStats());
+        FLAlertLayer::create("2.3 DUD", director->isDisplayStats()
+            ? "Performance stats enabled (FPS and draw calls)." 
+            : "Performance stats disabled.", "OK")->show();
+    }
+    void onDUDIconKit(CCObject*) { onDUDClose(nullptr); onOpenKit(nullptr); }
+    void onDUDClose(CCObject*) {
+        if (auto panel = this->getChildByID("dud-free-panel")) panel->removeFromParent();
     }
 
     void onOpenKit(CCObject*) {
