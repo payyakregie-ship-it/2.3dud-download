@@ -44,12 +44,14 @@ public:
     bool initWithCallback(std::function<void()> callback, char const* label) {
         if (!CCLayer::init()) return false;
         m_onTap = std::move(callback);
-        this->setContentSize({112.f, 38.f});
+        bool roundButton = std::string(label) == "F";
+        this->setContentSize(roundButton ? CCSize{42.f, 42.f} : CCSize{112.f, 38.f});
         this->setTouchEnabled(true);
-        auto bg = ButtonSprite::create(label, 100, 0, 0.48f, true,
-            "goldFont.fnt", "GJ_button_01.png", 25.f);
+        auto bg = ButtonSprite::create(label, roundButton ? 42 : 100, 0,
+            roundButton ? 0.58f : 0.48f, true, "goldFont.fnt",
+            roundButton ? "GJ_button_02.png" : "GJ_button_01.png", 25.f);
         if (bg) {
-            bg->setPosition({56.f, 19.f});
+            bg->setPosition(roundButton ? CCPoint{21.f, 21.f} : CCPoint{56.f, 19.f});
             this->addChild(bg);
         }
         return true;
@@ -57,7 +59,8 @@ public:
 
     bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
         auto p = this->convertToNodeSpace(touch->getLocation());
-        if (!CCRect(0.f, 0.f, 112.f, 38.f).containsPoint(p)) return false;
+        auto content = this->getContentSize();
+        if (!CCRect(0.f, 0.f, content.width, content.height).containsPoint(p)) return false;
         m_dragged = false;
         m_lastTouch = touch->getLocation();
         m_startTouch = m_lastTouch;
@@ -96,6 +99,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         int m_packIndex = 0;
         int m_packIconIndex = 0;
         bool m_usingPackIcon = false;
+        bool m_codeUnlocked = false;
     };
     bool init(GJGameLevel* level, bool noUI) {
         if (!LevelEditorLayer::init(level, noUI)) return false;
@@ -114,7 +118,68 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             dudTab->setPosition({size.width - 70.f, size.height * 0.5f - 48.f});
             this->addChild(dudTab, 2000);
         }
+        auto codeTab = URCLAIMDraggableTab::create([this]() { this->onOpenCodeGate(nullptr); }, "F");
+        if (codeTab) {
+            codeTab->setID("dud-code-floating-button");
+            codeTab->setPosition({size.width - 30.f, size.height * 0.5f + 48.f});
+            this->addChild(codeTab, 2100);
+        }
         return true;
+    }
+
+    void onOpenCodeGate(CCObject*) {
+        if (this->getChildByID("dud-code-panel")) return;
+        auto size = CCDirector::sharedDirector()->getWinSize();
+        auto panel = CCNode::create();
+        if (!panel) return;
+        panel->setID("dud-code-panel");
+        panel->setPosition({size.width * 0.5f, size.height * 0.5f});
+        this->addChild(panel, 3600);
+        auto bg = CCLayerColor::create({15, 15, 20, 250}, 300.f, 190.f);
+        if (bg) { bg->setPosition({-150.f, -95.f}); panel->addChild(bg); }
+        auto title = CCLabelBMFont::create("2.3 DUD ACCESS", "goldFont.fnt");
+        if (title) { title->setPosition({0, 68.f}); title->setScale(0.55f); panel->addChild(title); }
+        auto input = geode::TextInput::create(220.f, "Enter access code", "bigFont.fnt");
+        if (input) {
+            input->setID("dud-access-code-input");
+            input->setPosition({0, 22.f});
+            panel->addChild(input);
+        }
+        auto submitSprite = ButtonSprite::create("UNLOCK", 100, 0, 0.48f, true, "goldFont.fnt", "GJ_button_01.png", 25.f);
+        auto submit = CCMenuItemSpriteExtra::create(submitSprite, this,
+            menu_selector(URCLAIMLevelEditorLayer::onSubmitDUDCode));
+        auto closeSprite = ButtonSprite::create("CLOSE", 100, 0, 0.48f, true, "goldFont.fnt", "GJ_button_01.png", 25.f);
+        auto close = CCMenuItemSpriteExtra::create(closeSprite, this,
+            menu_selector(URCLAIMLevelEditorLayer::onCloseCodeGate));
+        auto menu = CCMenu::create();
+        if (submit && close && menu) {
+            submit->setPosition({-65.f, -35.f});
+            close->setPosition({65.f, -35.f});
+            menu->addChild(submit);
+            menu->addChild(close);
+            panel->addChild(menu);
+        }
+        auto hint = CCLabelBMFont::create("Enter one of the listed codes", "bigFont.fnt");
+        if (hint) { hint->setScale(0.28f); hint->setPosition({0, -72.f}); panel->addChild(hint); }
+    }
+
+    void onSubmitDUDCode(CCObject*) {
+        auto panel = this->getChildByID("dud-code-panel");
+        auto input = panel ? typeinfo_cast<geode::TextInput*>(panel->getChildByID("dud-access-code-input")) : nullptr;
+        if (!input) return;
+        auto code = input->getString();
+        static const std::vector<std::string> codes = {"mega", "ahhh", "dum", "hello", "destroy"};
+        if (std::find(codes.begin(), codes.end(), code) == codes.end()) {
+            FLAlertLayer::create("2.3 DUD", "Invalid code. Check the spelling and try again.", "OK")->show();
+            return;
+        }
+        m_fields->m_codeUnlocked = true;
+        onCloseCodeGate(nullptr);
+        onOpenDUD(nullptr);
+    }
+
+    void onCloseCodeGate(CCObject*) {
+        if (auto panel = this->getChildByID("dud-code-panel")) panel->removeFromParent();
     }
 
     void onOpenDUD(CCObject*) {
@@ -136,6 +201,10 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         if (subtitle) { subtitle->setScale(0.32f); subtitle->setPosition({0, size.height * 0.25f}); panel->addChild(subtitle); }
         addDUDButton(panel, "PERFORMANCE", menu_selector(URCLAIMLevelEditorLayer::onDUDStats), size.height * 0.10f);
         addDUDButton(panel, "ICON KIT", menu_selector(URCLAIMLevelEditorLayer::onDUDIconKit), size.height * 0.01f);
+        if (m_fields->m_codeUnlocked) {
+            auto codes = CCLabelBMFont::create("CODES: mega | ahhh | dum | hello | destroy", "bigFont.fnt");
+            if (codes) { codes->setScale(0.30f); codes->setPosition({0, -size.height * 0.10f}); panel->addChild(codes); }
+        }
         addDUDButton(panel, "CLOSE", menu_selector(URCLAIMLevelEditorLayer::onDUDClose), -size.height * 0.15f);
         auto status = CCLabelBMFont::create("WORKING: FPS / DRAW-CALL STATS TOGGLE", "bigFont.fnt");
         if (status) { status->setScale(0.27f); status->setPosition({0, -size.height * 0.25f}); panel->addChild(status); }
