@@ -679,6 +679,44 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
     }
 };
 
+
+class $modify(URCLAIMTouchDisplayLayer, PlayLayer) {
+    struct Fields {
+        CCDrawNode* m_touchMarker = nullptr;
+    };
+
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+        m_fields->m_touchMarker = CCDrawNode::create();
+        if (m_fields->m_touchMarker) {
+            m_fields->m_touchMarker->setID("dud-android-touch-indicator");
+            m_fields->m_touchMarker->setPosition(CCPointZero);
+            this->addChild(m_fields->m_touchMarker, 10000);
+        }
+        return true;
+    }
+
+    bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
+        bool handled = PlayLayer::ccTouchBegan(touch, event);
+        if (Mod::get()->getSettingValue<bool>("show-android-clicks") &&
+            m_fields->m_touchMarker && touch) {
+            auto point = this->convertToNodeSpace(touch->getLocation());
+            auto marker = m_fields->m_touchMarker;
+            marker->stopAllActions();
+            marker->clear();
+            marker->setOpacity(255);
+            marker->drawDot(point, 15.f, ccc4f(1.f, 0.20f, 0.38f, 0.42f));
+            marker->drawDot(point, 5.f, ccc4f(1.f, 1.f, 1.f, 0.95f));
+            marker->runAction(CCSequence::create(
+                CCDelayTime::create(0.10f),
+                CCFadeOut::create(0.24f),
+                nullptr
+            ));
+        }
+        return handled;
+    }
+};
+
 $execute {
     log::info("URCLAIM Icon Kit loaded.");
 }
