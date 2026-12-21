@@ -3,11 +3,11 @@
   "gd": {
     "android": "2.2081"
   },
-  "id": "urclaim222.editor-icon-settings",
-  "name": "URCLAIM Editor Icon Settings",
-  "version": "1.1.0",
+  "id": "urclaim222.23dud-free",
+  "name": "2.3 DUD Free",
+  "version": "2.0.0",
   "developer": "2.3dud",
-  "description": "URCLAIM Icon Kit editor mod by 2.3dud. Browse Geometry Dash icon types and installed texture-pack icons, preview selections, and customize primary, secondary, and glow colors.",
+  "description": "An original free Geometry Dash utility mod with a modern red-and-black interface. Includes the existing URCLAIM Icon Kit module; additional utility features are being developed.",
   "dependencies": {
     "hiimjustin000.more_icons": {
       "version": ">=v2.1.3",
