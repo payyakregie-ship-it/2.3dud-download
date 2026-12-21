@@ -1,22 +1,26 @@
-# URCLAIM Editor Icon Settings
+# 2.3 DUD Free
 
-A focused Geometry Dash Geode project for the requested custom player-icon artwork concept.
+An original, free Geometry Dash Geode mod project by **2.3dud**.
 
-## Build matrix
+## Current project state
 
-GitHub Actions is configured to attempt these four combinations:
+This repository currently contains the earlier URCLAIM Icon Kit editor implementation. The project metadata and Android build workflow have been rebranded for **2.3 DUD Free**. The Mega Hack V9-inspired feature hub and additional runtime features are not implemented yet; this README does not claim they are already working.
 
-| Geometry Dash | Android ABI |
-|---|---|
-| 2.2081 | 32-bit (ARMv7) |
-| 2.2081 | 64-bit (ARM64) |
-| 2.2091 | 32-bit (ARMv7) |
-| 2.2091 | 64-bit (ARM64) |
+## Build target
 
-Each combination is uploaded as a separate Actions artifact. Open **Actions**, select the latest workflow run, and download the artifact whose name matches your Geometry Dash version and Android architecture.
+- Geometry Dash Android: **2.2081**
+- Geode SDK: **5.11.2**
+- Android targets: **Android32** and **Android64**
+- Build system: GitHub Actions
 
-## Important status
+Open **Actions** in this repository, choose **Build 2.3 DUD Free (GD 2.2081 Android)**, and download the artifact from a successful run. The Android32 artifact is for 32-bit devices; Android64 is for 64-bit devices.
 
-These are build targets, not proof of compatibility. The 2.2091 jobs may fail if matching Geode SDK bindings are unavailable. The project source is still an initial scaffold: the requested artwork/trigger implementation is not complete, and a successful compile would not by itself prove that the feature works in-game or that a published level is vanilla-compatible.
+## Planned original features
 
-The workflow changes the Android GD version in a temporary copy of `mod.json` for each matrix job; the repository's default `mod.json` remains set to 2.2081.
+- Modern searchable feature menu
+- FPS and performance display
+- Practice and editor utilities
+- Level-editing helpers
+- Customization and saved settings
+
+Features will be added only when their implementation is tested. This project is not affiliated with or a copy of Mega Hack, and does not include Mega Hack's proprietary code.
