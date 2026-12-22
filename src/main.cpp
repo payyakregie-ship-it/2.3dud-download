@@ -101,6 +101,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
         int m_packIconIndex = 0;
         bool m_usingPackIcon = false;
         bool m_codeUnlocked = false;
+        std::set<int> m_enabledFeatures;
     };
     bool init(GJGameLevel* level, bool noUI) {
         if (!LevelEditorLayer::init(level, noUI)) return false;
@@ -229,7 +230,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             backdrop->setPosition({-size.width * 0.5f, -size.height * 0.5f});
             panel->addChild(backdrop);
         }
-        auto title = CCLabelBMFont::create("2.3 DUD FREE", "goldFont.fnt");
+        auto title = CCLabelBMFont::create("MEGA HACK", "goldFont.fnt");
         if (title) {
             title->setAnchorPoint({0.f, 0.5f});
             title->setPosition({-size.width * 0.47f, size.height * 0.43f});
@@ -250,7 +251,7 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             {"STATUS", {"FPS Counter", "CPS Counter", "Frame Counter", "Percentage", "Attempts", "Jumps", "Position", "Level Time", "Session Time", "Clock", "Best Run", "Replay State"}},
             {"RECORDING", {"Replay Recording", "Replay Playback", "Auto Clicker", "Replay Input Blocking", "Replay Saving", "Show Bot Clicks"}},
             {"UTILITY", {"Quick Restart", "Reset Level", "Practice Music", "Speed Test", "Text Mode", "Custom FPS"}},
-            {"2.3 DUD", {"Bot Recorder", "Record", "Save", "Play", "Stop", "About", "Close"}}
+            {"BOT", {"Bot Recorder", "Record", "Save", "Play", "Stop", "About", "Close"}}
         };
 
         const float gap = 3.f;
@@ -280,14 +281,26 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
                     heading->setScale(0.23f);
                     body->addChild(heading);
                 }
-                for (size_t j = 0; j < column.rows.size(); ++j) {
-                    auto row = CCLabelBMFont::create(column.rows[j], "chatFont.fnt");
-                    if (row) {
-                        row->setAnchorPoint({0.f, 0.5f});
-                        row->setPosition({6.f, height - headerH - 9.f - rowH * static_cast<float>(j)});
-                        row->setScale(0.29f);
-                        row->setColor({220, 220, 224});
-                        body->addChild(row);
+                auto rowMenu = CCMenu::create();
+                if (rowMenu) {
+                    rowMenu->setPosition({colWidth * 0.5f, 0.f});
+                    body->addChild(rowMenu, 5);
+                    for (size_t j = 0; j < column.rows.size(); ++j) {
+                        int featureID = static_cast<int>(i * 100 + j);
+                        auto rowSprite = ButtonSprite::create(
+                            fmt::format("{}  OFF", column.rows[j]).c_str(),
+                            static_cast<int>(colWidth - 8.f), 0, 0.30f,
+                            true, "chatFont.fnt", "GJ_button_04.png", 18.f
+                        );
+                        if (!rowSprite) continue;
+                        auto item = CCMenuItemSpriteExtra::create(
+                            rowSprite, this,
+                            menu_selector(URCLAIMLevelEditorLayer::onDUDFeatureToggle)
+                        );
+                        if (!item) continue;
+                        item->setTag(featureID);
+                        item->setPosition({0.f, height - headerH - 9.f - rowH * static_cast<float>(j)});
+                        rowMenu->addChild(item);
                     }
                 }
             }
@@ -335,6 +348,17 @@ class $modify(URCLAIMLevelEditorLayer, LevelEditorLayer) {
             menu->setPosition({size.width * 0.44f, -size.height * 0.43f});
             panel->addChild(menu);
         }
+    }
+
+    void onDUDFeatureToggle(CCObject* sender) {
+        auto item = typeinfo_cast<CCMenuItem*>(sender);
+        if (!item) return;
+        int id = item->getTag();
+        auto it = m_fields->m_enabledFeatures.find(id);
+        bool enabled = it == m_fields->m_enabledFeatures.end();
+        if (enabled) m_fields->m_enabledFeatures.insert(id);
+        else m_fields->m_enabledFeatures.erase(it);
+        item->setColor(enabled ? ccColor3B{90, 220, 120} : ccColor3B{255, 255, 255});
     }
 
     void addDUDButton(CCNode* panel, char const* text, SEL_MenuHandler callback, float y) {
@@ -719,5 +743,5 @@ class $modify(URCLAIMTouchDisplayLayer, PlayLayer) {
 };
 
 $execute {
-    log::info("URCLAIM Icon Kit loaded.");
+    log::info("Mega Hack community mod by Absolute loaded.");
 }
