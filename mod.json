@@ -5,10 +5,10 @@
     "win": "2.2081"
   },
   "id": "urclaim222.23dud-free",
-  "name": "2.3 DUD Free",
+  "name": "Mega Hack",
   "version": "2.0.0",
-  "developer": "2.3dud",
-  "description": "An original free Geometry Dash utility mod with a modern red-and-black interface. Includes the existing URCLAIM Icon Kit module; additional utility features are being developed.",
+  "developer": "Absolute",
+  "description": "A community-made Geometry Dash utility mod. Not an official release of Mega Hack.",
   "dependencies": {
     "hiimjustin000.more_icons": {
       "version": ">=v2.1.3",
