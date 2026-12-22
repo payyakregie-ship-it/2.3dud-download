@@ -1,4 +1,4 @@
-name: Build 2.3 DUD Free (GD 2.2081 Android + Windows)
+name: Build 2.3 DUD Free (GD 2.2081 Android Geode Mods)
 
 on:
   workflow_dispatch:
@@ -17,7 +17,6 @@ jobs:
         target:
           - Android32
           - Android64
-          - Windows
 
     steps:
       - name: Checkout source
